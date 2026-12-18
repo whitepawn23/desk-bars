@@ -4,9 +4,9 @@ DeskBars adds customizable bars to your Windows desktop. Use a bar to see when y
 
 ## Install
 
-1. Download the Windows x64 portable ZIP from [GitHub Releases](https://github.com/whitepawn23/desk-bars/releases). If no release is available yet, [build from source](docs/development.md#build-from-source).
-2. Extract the ZIP to a writable folder. Keep its contents together so DeskBars can find the dashboard, widgets and runtime references.
-3. Run `DesktopBars.exe`. If DeskBars reports that WebView2 is missing, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section).
+1. Open the [latest release](https://github.com/whitepawn23/desk-bars/releases/latest) and download `DeskBars-<version>-win-x64.zip` under **Assets**.
+2. Extract the entire ZIP to a writable folder, such as `%LOCALAPPDATA%\Programs\DeskBars`.
+3. Run `DesktopBars.exe` from that folder. The ZIP includes the .NET runtime. If DeskBars reports that WebView2 is missing, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section).
 
 ## Set up your first bar
 
