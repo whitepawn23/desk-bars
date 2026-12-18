@@ -19,8 +19,10 @@ public partial class BarWindow
         {
             var (id, card) = item;
             var scale = tiles.GetValueOrDefault(id)?.Clock?.Scale ?? 100;
-            var preferred = bar.GetWidgetWidth(id) ??
-                ((double)card.Tag * bar.GetWidgetScale(id, scale) / 100 + card.Padding.Left + card.Padding.Right);
+            var bodyWidth = bar.GetWidgetWidth(id);
+            var naturalContentWidth = tiles.GetValueOrDefault(id)?.Surface?.Width(bodyWidth) ?? (double)card.Tag;
+            var preferred = naturalContentWidth * bar.GetWidgetScale(id, scale) / 100 +
+                card.Padding.Left + card.Padding.Right;
             return new TileWidth(id, card, scale, preferred, bar.WidgetWidths.ContainsKey(id));
         }).ToArray();
         if (vertical)

@@ -34,6 +34,24 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#F2B87A";
     /// <inheritdoc/>
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 174,
+        CompactHeaderWidth: 78, CompactBodyWidth: 72)
+    {
+        DetailHeaderWidth = 112,
+        DetailFooterWidth = 174,
+        FooterColor = "#9AA6B8",
+        DetailFooterContent = context => WidgetVisuals.CardFooter(context),
+        DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+        DetailReadout = new(22),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
+    /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(300, 60, 3600)
@@ -97,8 +115,11 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
         AddSection(details, "Reported closures", alertRows, closedRoads);
         AddSection(details, "Planned work closures today", closureRows, workClosures);
         AddSection(details, "Planned work detours today", detourRows, workDetours);
-        details.Add("Sources: Waze reports via SIMUR and Bogotá's official PMT map.");
-        return new(slowRoads.Length > 0 ? Delay(slowRoads[0].Delay) : "—", Detail: string.Join("\n", details));
+        return new(slowRoads.Length > 0 ? Delay(slowRoads[0].Delay) : "—", Detail: string.Join("\n", details))
+        {
+            TooltipFooter = "Source: Waze reports via SIMUR · Bogotá's official PMT map",
+            CardFooter = $"Updated {bogotaNow.ToString("HH:mm", Format)} · Bogotá time"
+        };
     }
 
     /// <summary>Returns the layer's records or null when the source is unavailable.</summary>

@@ -45,9 +45,20 @@ public sealed class AirQualityWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#8FC7B1";
     /// <inheritdoc/>
-    public int MinimumValueWidth => 154;
-    /// <inheritdoc/>
-    public bool ScrollOverflowingValue => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 178,
+        CompactHeaderWidth: 104, CompactBodyWidth: 118)
+    {
+        DetailHeaderWidth = 118,
+        DetailFooterWidth = 104,
+        DetailReadout = new(20),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
@@ -94,7 +105,8 @@ public sealed class AirQualityWidget : IDeskBarsWidget
         {
             return lastReading is { } saved
                 ? saved with { Detail = saved.Detail + "\nRefresh unavailable; showing the last reading." }
-                : new("—", Detail: $"Air quality is unavailable for {city.Name}.\nSource: Open-Meteo · CAMS.") { Title = city.Name };
+                : new WidgetReading("—", Detail: $"Air quality is unavailable for {city.Name}.")
+                { Title = city.Name, TooltipFooter = "Source: Open-Meteo · CAMS" };
         }
     }
 
@@ -109,11 +121,12 @@ public sealed class AirQualityWidget : IDeskBarsWidget
         var category = CategoryFor(aqi);
         var detail = $"{city.Name}\nUnited States AQI: {aqi} · {category}\n" +
             $"PM2.5: {pm25.ToString("0.0", Format)} μg/m³ · PM10: {pm10.ToString("0.0", Format)} μg/m³\n" +
-            $"Model estimate for {time} ({city.TimeZone})\nOpen-Meteo · CAMS forecast data";
+            $"Model estimate for {time} ({city.TimeZone})";
         return new($"{aqi} · {category}", Detail: detail)
         {
             Title = city.Name,
-            Summary = $"PM2.5 {pm25.ToString("0.0", Format)}"
+            Summary = $"PM2.5 {pm25.ToString("0.0", Format)}",
+            TooltipFooter = "Source: Open-Meteo · CAMS"
         };
     }
 

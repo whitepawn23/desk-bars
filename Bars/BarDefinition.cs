@@ -46,6 +46,9 @@ public sealed class BarDefinition : INotifyPropertyChanged
     private int borderOpacity = 100;
     private int cornerRadius = 4;
     private int? barHeight;
+    private bool isLoaded = true;
+    /// <summary>The latest measured automatic height retained for the editor while the window is unloaded.</summary>
+    internal int LastAutomaticHeight { get; set; } = 80;
 
     internal const int MinimumWidgetWidth = 64;
     internal const int MaximumWidgetWidth = 600;
@@ -59,6 +62,8 @@ public sealed class BarDefinition : INotifyPropertyChanged
 
     /// <summary>The stable identifier of the bar.</summary>
     public int Id { get; set; }
+    /// <summary>Whether the bar currently has a desktop window and participates in widget polling.</summary>
+    public bool IsLoaded { get => isLoaded; set => Set(ref isLoaded, value); }
     /// <summary>The trimmed display name or the generated name for the bar.</summary>
     public string Name
     {
@@ -111,8 +116,6 @@ public sealed class BarDefinition : INotifyPropertyChanged
     public Dictionary<string, int> WidgetScales { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Explicit widths in device-independent pixels. Missing entries use the widget's natural width.</summary>
     public Dictionary<string, int> WidgetWidths { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>Per-widget horizontal alignment overrides. Missing entries retain the leading alignment.</summary>
-    public Dictionary<string, WidgetAlignment> WidgetAlignments { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The clocks belonging to this bar. A null collection identifies older layouts.</summary>
     public BarClock[]? Clocks { get; set; }
     private BarWidgetInstance[] widgetInstances = [];
@@ -133,9 +136,6 @@ public sealed class BarDefinition : INotifyPropertyChanged
     /// <summary>Returns the width override, or null for the widget's natural width.</summary>
     internal int? GetWidgetWidth(string id) => WidgetWidths.TryGetValue(id, out var width)
         ? Math.Clamp(width, MinimumWidgetWidth, MaximumWidgetWidth) : null;
-
-    /// <summary>Returns a widget's horizontal alignment, preserving the existing leading default.</summary>
-    internal WidgetAlignment GetWidgetAlignment(string id) => WidgetAlignments.GetValueOrDefault(id, WidgetAlignment.Start);
 
     /// <summary>Clears overrides when an individual widget is removed.</summary>
     internal void ClearWidgetDimensions(string id)

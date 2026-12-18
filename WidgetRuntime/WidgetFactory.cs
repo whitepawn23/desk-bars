@@ -2,6 +2,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text;
+using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DesktopBars.WidgetSdk;
@@ -75,16 +77,18 @@ internal static class WidgetFactory
             var description = string.IsNullOrWhiteSpace(widget.Description) ? $"Displays {name.Trim()}." : widget.Description.Trim();
             var tooltip = string.IsNullOrWhiteSpace(widget.Tooltip) ? description : widget.Tooltip.Trim();
             var category = widget.Category?.Trim();
+            var presentation = widget.Presentation ?? throw new InvalidDataException("Provide detailed and compact widget presentations.");
+            presentation.Detail.Validate();
+            presentation.Compact.Validate();
+            presentation.TooltipLayout?.Validate();
             var action = widget.ClickAction;
             if (widget.SettingsPerBar && (!widget.IsConfigurable || action is not null || widget.Clock is not null))
                 throw new InvalidDataException("Per-bar settings require a configurable automatic widget.");
             var info = new WidgetInfo(id, name.Trim(), string.IsNullOrEmpty(category) ? "Other" : category,
-                description, tooltip, widget.Accent, Math.Clamp(widget.MinimumValueWidth, 0, 600),
-                Math.Clamp(widget.MinimumTitleWidth, 0, 600), widget.ScrollOverflowingValue, widget.ShowMeter,
-                widget.ShowMeter && widget.ShowSideMeter, widget.ShowTrend, widget.ShowTrend && widget.ShowTrendLegend, file,
+                description, tooltip, widget.Accent, file,
                 WidgetConfiguration.Fields(widget, action is null && widget.Clock is null), Math.Clamp(widget.Refresh.DefaultSeconds, 1, 86400),
-                LoadIcon(file, widget.IconFile), widget.ShowActivityIndicator, LoadReadingIcons(file, widget.IconFiles),
-                widget.ShowLinkButton, widget.Clock, widget.SettingsPerBar, widget.ShowStatusIndicator);
+                LoadIcon(file, widget.IconFile), LoadReadingIcons(file, widget.IconFiles),
+                widget.Clock, widget.SettingsPerBar, presentation);
             return new LoadedFile(signature, include, includeStamp, new WidgetPlugin(context, widget, info, action), null);
         }
         catch (Exception error)
@@ -107,7 +111,7 @@ internal static class WidgetFactory
         return icons;
     }
 
-    /// <summary>Decodes and freezes a bounded PNG located beside the widget source.</summary>
+    /// <summary>Decodes and freezes a PNG from the widget's image folder, with support for legacy adjacent files.</summary>
     private static ImageSource? LoadIcon(string widgetPath, string? filename)
     {
         if (string.IsNullOrWhiteSpace(filename) || filename != Path.GetFileName(filename) ||
@@ -116,7 +120,13 @@ internal static class WidgetFactory
 
         try
         {
-            var path = Path.Combine(Path.GetDirectoryName(widgetPath)!, filename);
+            var folder = Path.GetDirectoryName(widgetPath)!;
+            var widgetName = Path.GetFileNameWithoutExtension(widgetPath);
+            if (widgetName.EndsWith(".widget", StringComparison.OrdinalIgnoreCase))
+                widgetName = widgetName[..^".widget".Length];
+            var path = Path.Combine(folder, "assets", "img", widgetName, filename);
+            if (!File.Exists(path))
+                path = Path.Combine(folder, filename);
             using var stream = File.OpenRead(path);
             if (stream.Length > 262144)
                 return null;
@@ -168,7 +178,11 @@ internal static class WidgetFactory
             var folder = Path.Combine(AppContext.BaseDirectory, "WidgetCompiler");
             if (!Directory.Exists(folder))
                 throw new InvalidDataException("The WidgetCompiler folder is missing from the application.");
-            return Directory.EnumerateFiles(folder, "*.dll").Select(file => MetadataReference.CreateFromFile(file)).ToArray();
+            var paths = Directory.EnumerateFiles(folder, "*.dll").Concat(
+                [typeof(FrameworkElement).Assembly.Location, typeof(DependencyObject).Assembly.Location,
+                    typeof(Visual).Assembly.Location, typeof(XamlReader).Assembly.Location]);
+            return paths.Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(file => MetadataReference.CreateFromFile(file)).ToArray();
         });
 
         /// <summary>Reads an optional shared-source directive and validates the filename.</summary>

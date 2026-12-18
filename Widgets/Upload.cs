@@ -28,11 +28,15 @@ public sealed class UploadWidget : IDeskBarsWidget
     public string Tooltip => "Current upload rate.";
     /// <inheritdoc/>
     public string Accent => "#FA8180";
-
     /// <inheritdoc/>
-    public bool ShowTrend => true;
-    /// <inheritdoc/>
-    public bool ShowTrendLegend => false;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 156,
+        CompactHeaderWidth: 62, CompactBodyWidth: 80)
+    {
+        DetailHeaderWidth = 104,
+        DetailReadout = new(20, ShowTrend: true),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    });
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using DeskBars.Widgets;
@@ -11,6 +12,7 @@ using DesktopBars.WidgetSdk;
 public sealed class GpuWidget : IDeskBarsWidget, IDisposable
 {
     private PerformanceCounterSampler? sampler;
+    private static readonly string AdapterName = ReadDisplayAdapterName();
 
     /// <inheritdoc/>
     public string Id => "gpu";
@@ -29,7 +31,15 @@ public sealed class GpuWidget : IDeskBarsWidget, IDisposable
     /// <inheritdoc/>
     public string Accent => "#DFACFF";
     /// <inheritdoc/>
-    public bool ShowMeter => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 136,
+        CompactHeaderWidth: 42, CompactBodyWidth: 48)
+    {
+        DetailHeaderWidth = 86,
+        DetailFooterWidth = 192,
+        FooterColor = "#9AA6B8",
+        DetailReadout = new(22, ShowMeter: true),
+        CompactReadout = new(16)
+    });
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
@@ -39,10 +49,48 @@ public sealed class GpuWidget : IDeskBarsWidget, IDisposable
         if (ReadActivity(sampler.Read()) is not { } engine)
             return ValueTask.FromResult(new WidgetReading("—", Detail: "Waiting for a Windows GPU engine sample."));
 
-        var detail = $"Busiest GPU engine: {engine.Type}\nUtilization: {engine.Percent:0.#}%" +
-            $"\nEngines reporting: {engine.Count}";
-        return ValueTask.FromResult(new WidgetReading($"{engine.Percent:0}%", engine.Percent, detail));
+        var detail = $"Display adapter: {AdapterName}\nBusiest GPU engine: {engine.Type}" +
+            $"\nUtilization: {engine.Percent:0.#}%\nEngines reporting: {engine.Count}";
+        return ValueTask.FromResult(new WidgetReading($"{engine.Percent:0}%", engine.Percent, detail)
+        {
+            Summary = AdapterName
+        });
     }
+
+    /// <summary>Finds the installed graphics adapter name, preferring an NVIDIA adapter when present.</summary>
+    private static string ReadDisplayAdapterName()
+    {
+        var adapters = new List<string>();
+        for (uint index = 0; index < 32; index++)
+        {
+            var device = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
+            if (!EnumDisplayDevices(null, index, ref device, 0)) break;
+            if ((device.StateFlags & 0x00000008) == 0 && !string.IsNullOrWhiteSpace(device.DeviceString))
+                adapters.Add(device.DeviceString.Trim());
+        }
+
+        return adapters.FirstOrDefault(name => name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+            ?? adapters.FirstOrDefault()
+            ?? "Graphics adapter unavailable";
+    }
+
+    /// <summary>Receives a display adapter description from the Windows display-device API.</summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DisplayDevice
+    {
+        public int Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public int StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceId;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+
+    /// <summary>Enumerates installed display adapters through Windows.</summary>
+    [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumDisplayDevices(string? device, uint deviceIndex, ref DisplayDevice displayDevice,
+        uint flags);
 
     /// <summary>Totals process counters by physical engine and reports the busiest engine.</summary>
     private static (string Type, double Percent, int Count)? ReadActivity(IEnumerable<(string Name, double Value)> samples)

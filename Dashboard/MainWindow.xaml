@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="DeskBars" Icon="/DesktopBars;component/Assets/DeskBars.ico" Width="1010" Height="710" MinWidth="690" MinHeight="500"
+        Title="DeskBars" Icon="/DesktopBars;component/assets/DeskBars.ico" Width="1010" Height="710" MinWidth="690" MinHeight="500"
         WindowStartupLocation="CenterScreen" Background="#121317">
     <Grid>
         <web:WebView2 x:Name="Editor" DefaultBackgroundColor="#121317"/>

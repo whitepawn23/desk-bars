@@ -55,6 +55,12 @@ public sealed class SpeedTestWidget : IDeskBarsWidget
     };
     /// <inheritdoc/>
     public string Accent => "#65C9F1";
+    /// <inheritdoc/>
+    public WidgetPresentation Presentation => new(
+        new WidgetPanelLayout(null,
+            new(94, WidgetAnchor.Center, WidgetVisuals.SpeedTestTrigger), null, []),
+        new WidgetPanelLayout(null,
+            new(104, WidgetAnchor.Center, WidgetVisuals.SpeedTestTrigger), null, []));
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken) =>

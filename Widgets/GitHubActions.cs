@@ -32,21 +32,32 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Category => "Development";
     /// <inheritdoc/>
-    public string IconFile => "GitHubMark.png";
+    public string IconFile => "githubmark.png";
     /// <inheritdoc/>
     public string Description => "Shows the latest commit on a public repository's default branch and notifies you when it changes.";
     /// <inheritdoc/>
-    public string Tooltip => "Configure a public repository in Widget library. Click the widget to open the latest commit on GitHub.";
+    public string Tooltip => "Latest commit from the configured public repository.";
     /// <inheritdoc/>
     public string Accent => "#B1C1FF";
     /// <inheritdoc/>
-    public int MinimumValueWidth => 250;
-    /// <inheritdoc/>
-    public bool ScrollOverflowingValue => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 236,
+        CompactHeaderWidth: 118, CompactBodyWidth: 216)
+    {
+        DetailHeaderWidth = 168,
+        DetailHeaderFollowsBodyWidth = true,
+        DetailFooterWidth = 72,
+        DetailReadout = new(21, ScrollOverflowingText: true),
+        CompactReadout = new(16, ScrollOverflowingText: true),
+        DetailIndicators = [new(WidgetIndicatorKind.Activity, WidgetRegion.Header, WidgetAnchor.TopRight)],
+        CompactIndicators = [new(WidgetIndicatorKind.Activity, WidgetRegion.Body, WidgetAnchor.MiddleRight)]
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(340,
+            new(340, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(340, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
     /// <inheritdoc/>
     public bool IsConfigurable => true;
-    /// <inheritdoc/>
-    public bool ShowActivityIndicator => true;
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(120, 60, 3600) { Options = PollIntervals };
     /// <inheritdoc/>
@@ -121,11 +132,12 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
             return new("—", Detail: $"{repository}\n{message ?? "Waiting for GitHub."}");
         var date = commit.Time.ToLocalTime().ToString("dd MMM yyyy HH:mm", Format);
         var details = $"{repository} · {commit.Sha[..7]}\n{commit.Subject}\n{commit.Author} · {date}";
-        details += message is null ? "\nClick to open the commit on GitHub." : $"\n{message} Showing the last known commit.";
+        if (message is not null) details += $"\n{message} Showing the last known commit.";
         return new(commit.Subject, Detail: details)
         {
             Summary = Age(now - commit.Time),
             Link = commit.Link,
+            TooltipFooter = "Click to open the commit on GitHub.",
             Activity = new(repository, commit.Sha, commit.Time,
                 new($"New commit · {repository}", $"{commit.Author}: {commit.Subject}"))
         };

@@ -67,7 +67,7 @@ public partial class MainWindow : Window
             foreach (var (id, activity) in savedActivities)
                 widgets.ActivityStates[id] = activity;
         foreach (var bar in settings.Bars) OpenBar(bar);
-        selected = bars.FirstOrDefault();
+        selected = bars.FirstOrDefault(bar => bar.IsLoaded) ?? bars.FirstOrDefault();
         ArrangeBars();
         await editor.StartAsync(settingsStore.EditorProfile);
         catalogLoad = Task.Run(widgets.Refresh);
@@ -123,17 +123,27 @@ public partial class MainWindow : Window
         return imported;
     }
 
-    /// <summary>Creates the native window for a bar and subscribes to its settings changes.</summary>
+    /// <summary>Registers a saved bar and creates its desktop window when it is loaded.</summary>
     private void OpenBar(BarDefinition bar, bool animate = false)
     {
+        bars.Add(bar);
+        bar.PropertyChanged += BarChanged;
+        if (!bar.IsLoaded) return;
+
+        CreateBarWindow(bar, animate);
+    }
+
+    /// <summary>Creates and displays a loaded bar, reusing the standard asynchronous widget loading path.</summary>
+    private void CreateBarWindow(BarDefinition bar, bool animate = false)
+    {
+        if (windows.ContainsKey(bar)) return;
         var window = new BarWindow(bar, widgets, SelectBar, FocusSettings, PositionSaved, ShowDockError, ScheduleSave);
         window.SetCatalogLoading(!catalogReady);
         windows.Add(bar, window);
-        bars.Add(bar);
-        bar.PropertyChanged += BarChanged;
         if (animate) window.AnimateEntrance();
         window.Show();
         window.Display();
+        bar.LastAutomaticHeight = window.GetAutomaticHeight();
     }
 
     /// <summary>Creates a floating bar with the default assignments and selects it.</summary>
@@ -152,12 +162,28 @@ public partial class MainWindow : Window
         var index = bars.IndexOf(bar);
         if (index < 0) return;
         bar.PropertyChanged -= BarChanged;
-        windows.Remove(bar, out var window);
-        window?.AnimateExit();
+        CloseBarWindow(bar, animate: true);
         bars.RemoveAt(index);
         if (selected == bar) selected = bars.Count == 0 ? null : bars[Math.Min(index, bars.Count - 1)];
         ArrangeBars();
         ScheduleSave();
+    }
+
+    /// <summary>Closes the desktop surface while preserving the bar's saved configuration.</summary>
+    private void CloseBarWindow(BarDefinition bar, bool animate)
+    {
+        if (!windows.TryGetValue(bar, out var window)) return;
+        bar.LastAutomaticHeight = window.GetAutomaticHeight();
+        windows.Remove(bar);
+        if (animate) window.AnimateExit();
+        else window.Close();
+    }
+
+    /// <summary>Returns the live measured height, retaining it when the bar has no desktop window.</summary>
+    private int GetAutomaticHeight(BarDefinition bar)
+    {
+        if (windows.TryGetValue(bar, out var window)) bar.LastAutomaticHeight = window.GetAutomaticHeight();
+        return bar.LastAutomaticHeight;
     }
 
     /// <summary>Refreshes the library, schedules readings for visible widgets, and renders the published values.</summary>
@@ -169,10 +195,11 @@ public partial class MainWindow : Window
             ReconfigureBars();
             PostState();
         }
-        widgets.PollBarWidgets(bars);
+        var loadedBars = bars.Where(bar => bar.IsLoaded).ToArray();
+        widgets.PollBarWidgets(loadedBars);
         if (windows.Count == 0) return;
 
-        var visible = bars.SelectMany(bar => bar.WidgetIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var visible = loadedBars.SelectMany(bar => bar.WidgetIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (widgets.Poll(visible,
             notification => trayIcon?.Notify(notification.Title, notification.Message)))
             ScheduleSave();
@@ -244,7 +271,29 @@ public partial class MainWindow : Window
     /// <summary>Updates the affected bar after a layout or presentation property changes.</summary>
     private void BarChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (sender is not BarDefinition bar || !windows.TryGetValue(bar, out var window)) return;
+        if (sender is not BarDefinition bar) return;
+        if (args.PropertyName == nameof(BarDefinition.IsLoaded))
+        {
+            if (bar.IsLoaded) CreateBarWindow(bar, animate: true);
+            else
+            {
+                CloseBarWindow(bar, animate: true);
+                var stillVisible = bars.Where(item => item.IsLoaded).SelectMany(item => item.WidgetIds)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                widgets.ResetForNextActivation(bar.WidgetIds.Where(id => !stillVisible.Contains(id)));
+            }
+            ArrangeBars();
+            widgets.PollBarWidgets(bars.Where(item => item.IsLoaded).ToArray());
+            RefreshReadings();
+            ScheduleSave();
+            PostState();
+            return;
+        }
+        if (!windows.TryGetValue(bar, out var window))
+        {
+            ScheduleSave();
+            return;
+        }
         if (args.PropertyName == nameof(BarDefinition.Name))
         {
             window.Title = "Desktop Bars · " + bar.Name;
@@ -270,7 +319,7 @@ public partial class MainWindow : Window
     /// <summary>Assigns lanes to windows sharing a placement.</summary>
     private void ArrangeBars()
     {
-        foreach (var group in bars.GroupBy(bar => bar.Placement))
+        foreach (var group in bars.Where(bar => windows.ContainsKey(bar)).GroupBy(bar => bar.Placement))
         {
             var lane = 0;
             foreach (var bar in group)

@@ -27,7 +27,10 @@ public partial class MainWindow
                 break;
             case "selectBar" when bar is not null:
                 selected = bar;
-                windows[bar].Locate();
+                if (windows.TryGetValue(bar, out var selectedWindow)) selectedWindow.Locate();
+                break;
+            case "toggleBarLoaded" when bar is not null:
+                bar.IsLoaded = !bar.IsLoaded;
                 break;
             case "removeBar" when bar is not null: RemoveBar(bar); break;
             case "library": selected = null; break;
@@ -52,7 +55,7 @@ public partial class MainWindow
                     bar.WidgetInstances = bar.WidgetInstances.Where(instance => instance.Id != instanceId).ToArray();
                     if (!bar.WidgetInstances.Any(instance => instance.WidgetId == removed.WidgetId))
                         SetAssignment(bar, removed.WidgetId, false);
-                    widgets.PollBarWidgets(bars);
+                    widgets.PollBarWidgets(bars.Where(item => item.IsLoaded).ToArray());
                 }
                 break;
             case "loadWidgetChoices" when command.TryGetProperty("requestId", out var choiceRequest) &&
@@ -72,9 +75,6 @@ public partial class MainWindow
             case "setWidgetScale" or "setWidgetWidth" when bar is not null && widgetId is not null:
                 UpdateWidgetDimension(bar, widgetId, value, action == "setWidgetWidth");
                 return;
-            case "setWidgetAlignment" when bar is not null && widgetId is not null:
-                UpdateWidgetAlignment(bar, widgetId, value);
-                return;
             case "setBar" when bar is not null:
                 SetBarProperty(bar, String(command, "property"), value);
                 if (command.TryGetProperty("live", out var live) && live.ValueKind == JsonValueKind.True) return;
@@ -88,8 +88,8 @@ public partial class MainWindow
     /// <summary>Updates a visible tile's scale or width override without rebuilding the bar.</summary>
     private void UpdateWidgetDimension(BarDefinition bar, string tileId, JsonElement value, bool isWidth)
     {
-        var window = windows[bar];
-        if (!window.HasWidgetTile(tileId)) return;
+        windows.TryGetValue(bar, out var window);
+        if (window is not null && !window.HasWidgetTile(tileId)) return;
 
         if (isWidth && value.ValueKind == JsonValueKind.Null)
             bar.WidgetWidths.Remove(tileId);
@@ -103,18 +103,7 @@ public partial class MainWindow
         }
         else return;
 
-        window.ApplyWidgetDimensions(tileId);
-        ScheduleSave();
-    }
-
-    /// <summary>Stores the alignment for one stable widget or instance ID and updates its existing card.</summary>
-    private void UpdateWidgetAlignment(BarDefinition bar, string tileId, JsonElement value)
-    {
-        if (!windows[bar].HasWidgetTile(tileId) || value.ValueKind != JsonValueKind.String ||
-            !Enum.TryParse<WidgetAlignment>(value.GetString(), true, out var alignment) || !Enum.IsDefined(alignment)) return;
-
-        bar.WidgetAlignments[tileId] = alignment;
-        windows[bar].ApplyWidgetAlignment(tileId);
+        window?.ApplyWidgetDimensions(tileId);
         ScheduleSave();
     }
 
@@ -163,13 +152,13 @@ public partial class MainWindow
                         ? [.. bar.WidgetInstances, instance]
                         : bar.WidgetInstances.Select(current => current.Id == instanceId ? instance : current).ToArray();
                     SetAssignment(bar, widget.Id, true);
-                    widgets.PollBarWidgets(bars);
-                    windows[bar].Display();
+                    widgets.PollBarWidgets(bars.Where(item => item.IsLoaded).ToArray());
+                    if (windows.TryGetValue(bar, out var barWindow)) barWindow.Display();
                 }
                 else
                 {
                     widgets.SetSettings(widget.Id, settings);
-                    widgets.PollBarWidgets(bars);
+                    widgets.PollBarWidgets(bars.Where(item => item.IsLoaded).ToArray());
                     foreach (var window in windows.Values) window.Display();
                 }
                 ScheduleSave();
@@ -260,11 +249,12 @@ public partial class MainWindow
             }),
             bars = bars.Select(bar => new
             {
-                bar.Id, bar.Name, bar.Placement, bar.AllowTaskbarOverlay, bar.Locked,
+                bar.Id, bar.Name, bar.Placement, bar.IsLoaded, bar.AllowTaskbarOverlay, bar.Locked,
                 monitorId = bar.DockMonitorId,
-                height = bar.BarHeight, autoHeight = windows[bar].GetAutomaticHeight(),
-                bar.WidgetScales, bar.WidgetWidths, bar.WidgetAlignments, bar.WidgetIds, bar.Clocks, bar.WidgetInstances, bar.CompactWidgets, bar.ShowWidgetSeparators,
-                widgetWidthMetrics = windows[bar].GetWidgetWidthMetrics(),
+                height = bar.BarHeight,
+                autoHeight = GetAutomaticHeight(bar),
+                bar.WidgetScales, bar.WidgetWidths, bar.WidgetIds, bar.Clocks, bar.WidgetInstances, bar.CompactWidgets, bar.ShowWidgetSeparators,
+                widgetWidthMetrics = windows.TryGetValue(bar, out var widthWindow) ? widthWindow.GetWidgetWidthMetrics() : null,
                 widgetCount = CountBarWidgets(bar, available),
                 bar.ShowBackground, bar.BackgroundColor, bar.BackgroundOpacity,
                 bar.ShowBorder, bar.BorderColor, bar.BorderOpacity, bar.CornerRadius

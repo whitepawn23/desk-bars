@@ -36,8 +36,18 @@ internal static class WidgetSourceFactory
                 public string Category => {{SymbolDisplay.FormatLiteral(string.IsNullOrEmpty(category) ? "Other" : category, quote: true)}};
 
                 /// <inheritdoc/>
-                public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken) =>
-                    ValueTask.FromResult(new WidgetReading("—"));
+                public WidgetPresentation Presentation { get; } = WidgetPresentation.Standard(
+                    new WidgetStandardPresentation(
+                        DetailBodyWidth: 120,
+                        CompactHeaderWidth: 100,
+                        CompactBodyWidth: 60));
+
+                /// <inheritdoc/>
+                public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return ValueTask.FromResult(new WidgetReading("—"));
+                }
             }
             """;
 

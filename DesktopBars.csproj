@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets/DeskBars.ico</ApplicationIcon>
+    <ApplicationIcon>assets/DeskBars.ico</ApplicationIcon>
     <AssemblyName>DesktopBars</AssemblyName>
     <Product>DeskBars</Product>
     <Version>0.5.0</Version>
@@ -17,10 +17,10 @@
     <ProjectReference Include="WidgetSdk/DesktopBars.WidgetSdk.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <Resource Include="Assets/DeskBars.ico" />
-    <Content Include="Ui/**/*;Widgets/*.cs;Widgets/Shared/*.cs;Widgets/*.png" CopyToOutputDirectory="PreserveNewest"
+    <Resource Include="assets/DeskBars.ico" />
+    <Content Include="Ui/**/*;Widgets/*.cs;Widgets/Shared/*.cs;Widgets/assets/img/**/*.png" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    <Content Include="Assets/DeskBarsMark.png" Link="Ui/DeskBarsMark.png"
+    <Content Include="assets/DeskBarsMark.png" Link="Ui/DeskBarsMark.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <Target Name="CollectWidgetReferences" DependsOnTargets="ResolveReferences">

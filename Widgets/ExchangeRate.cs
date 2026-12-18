@@ -30,9 +30,35 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#EBC683";
     /// <inheritdoc/>
-    public bool ShowTrend => true;
-    /// <inheritdoc/>
-    public bool ShowTrendLegend => false;
+    public WidgetPresentation Presentation
+    {
+        get
+        {
+            var standard = WidgetPresentation.Standard(new(DetailBodyWidth: 194,
+                CompactHeaderWidth: 82, CompactBodyWidth: 128)
+            {
+                DetailHeaderWidth = 194,
+                DetailHeaderFollowsBodyWidth = true,
+                DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+                ShowSummaryInHeader = true,
+                HeaderSummaryColor = "#9AA6B8",
+                DetailReadout = new(20, ShowTrend: true) { StableValuePosition = true },
+                CompactReadout = new(16)
+            });
+            return standard with
+            {
+                TooltipLayout = new WidgetTooltipLayout(300,
+                    new(300, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+                    new(300, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), []),
+                Compact = standard.Compact with
+                {
+                    Header = new(82, WidgetAnchor.MiddleLeft, context => WidgetVisuals.Heading(context, compact: true)),
+                    Body = new(128, WidgetAnchor.MiddleLeft, context =>
+                        WidgetVisuals.CompactValueWithChange(context, defaultChangeColor: "#9AA6B8"))
+                }
+            };
+        }
+    }
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
@@ -135,9 +161,8 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
     private WidgetReading CreateReading(string from, string to, decimal rate, decimal? previous,
         decimal?[] history, string date, string source)
     {
-        var change = previous is > 0
-            ? decimal.Round((rate - previous.Value) / previous.Value * 100, 2).ToString("+0.00;-0.00;0.00", Format) + "%"
-            : null;
+        var changeValue = previous is > 0 ? decimal.Round((rate - previous.Value) / previous.Value * 100, 2) : (decimal?)null;
+        var change = changeValue is { } percentage ? percentage.ToString("+0.00;-0.00;0.00", Format) + "%" : null;
         var samples = history.Where(rate => rate.HasValue).Select(rate => rate.GetValueOrDefault()).ToArray();
         var low = samples.Min();
         var range = samples.Max() - low;
@@ -147,9 +172,11 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
             : double.NaN).ToArray();
         var valueText = rate.ToString(rate < .01m ? "0.########" : "N2", Format);
         return new(valueText, Detail: $"1 {from} = {valueText} {to}\n{date}" +
-            (change is null ? "" : $"\nChange: {change}") + $"\nSource: {source}")
+            (change is null ? "" : $"\nChange: {change}"))
         {
-            Summary = change, Title = $"{from}/{to}",
+            Summary = change, SummaryColor = changeValue is { } changePercent ? WidgetVisuals.SignedChangeColor(changePercent) : null,
+            Title = $"{from}/{to}",
+            TooltipFooter = $"Source: {source}",
             Trends = [new WidgetTrend("7-day exchange rate", Accent, trend)]
         };
     }

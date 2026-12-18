@@ -8,8 +8,16 @@ public sealed record WidgetReading(string Value, double? Percent = null, string?
 {
     /// <summary>Replacement text for the default tooltip.</summary>
     public string? Tooltip { get; init; }
+    /// <summary>Optional body content for widgets that declare a structured tooltip layout.</summary>
+    public string? TooltipBody { get; init; }
+    /// <summary>Optional footer content for widgets that declare a tooltip footer region.</summary>
+    public string? TooltipFooter { get; init; }
+    /// <summary>Optional supporting text rendered in a widget card's declared footer region.</summary>
+    public string? CardFooter { get; init; }
     /// <summary>Secondary text for the detailed readout.</summary>
     public string? Summary { get; init; }
+    /// <summary>Optional color for a summary indicator, such as a positive or negative market change.</summary>
+    public string? SummaryColor { get; init; }
     /// <summary>The link the host opens when the reading is activated.</summary>
     public Uri? Link { get; init; }
     /// <summary>A notification to publish with the reading.</summary>

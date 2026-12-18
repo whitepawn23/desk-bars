@@ -5,12 +5,13 @@ using System.Threading.Tasks;
 using DesktopBars.WidgetSdk;
 
 /// <summary>Displays one clock for each time zone selected on a bar.</summary>
-public sealed class LocalTimeWidget : IDeskBarsWidget
+/// <remarks>The stable ID retains saved assignments created by earlier DeskBars versions.</remarks>
+public sealed class WorldClockWidget : IDeskBarsWidget
 {
     /// <inheritdoc/>
     public string Id => "example.local-time";
     /// <inheritdoc/>
-    public string Name => "Time";
+    public string Name => "World Clock";
     /// <inheritdoc/>
     public string Category => "Time";
     /// <inheritdoc/>
@@ -18,9 +19,20 @@ public sealed class LocalTimeWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#D9CCFF";
     /// <inheritdoc/>
-    public int MinimumTitleWidth => 96;
-    /// <inheritdoc/>
-    public int MinimumValueWidth => 116;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 154,
+        CompactHeaderWidth: 76, CompactBodyWidth: 104)
+    {
+        DetailHeaderWidth = 110,
+        DetailFooterWidth = 122,
+        DetailReadout = new(24),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
     /// <inheritdoc/>
     public WidgetClock Clock => ClockWidget.Settings;
     /// <inheritdoc/>

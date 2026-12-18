@@ -1,18 +1,21 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DesktopBars.WidgetSdk;
 
-/// <summary>Reports used space on the volume that contains the Windows system directory.</summary>
+/// <summary>Reports used and available space for a drive selected in the widget library.</summary>
 public sealed class StorageWidget : IDeskBarsWidget
 {
-    private readonly DriveInfo systemDrive = new(Path.GetPathRoot(Environment.SystemDirectory)!);
+    private const string DriveSettingKey = "drive";
+    private static readonly string SystemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
 
     /// <inheritdoc/>
     public string Id => "storage";
     /// <inheritdoc/>
-    public string Name => "System Storage";
+    public string Name => "Drive Storage";
     /// <inheritdoc/>
     public string Category => "System";
     /// <inheritdoc/>
@@ -20,41 +23,112 @@ public sealed class StorageWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows the space used on the Windows system drive.";
+    public string Description => "Shows used and available space on a selected drive.";
     /// <inheritdoc/>
-    public string Tooltip => "Space used on the system drive.";
+    public string Tooltip => "Used and available space on the selected drive.";
     /// <inheritdoc/>
     public string Accent => "#E4EB92";
     /// <inheritdoc/>
-    public bool ShowMeter => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 154,
+        CompactHeaderWidth: 88, CompactBodyWidth: 54)
+    {
+        DetailHeaderWidth = 116,
+        DetailFooterWidth = 154,
+        FooterColor = "#9AA6B8",
+        DetailReadout = new(22, ShowMeter: true),
+        CompactReadout = new(16)
+    });
+
+    /// <inheritdoc/>
+    public IReadOnlyList<WidgetSetting> Settings =>
+    [
+        new(DriveSettingKey, "Drive", SystemDrive, Required: true)
+        {
+            Kind = WidgetSettingKind.Dropdown,
+            Lookup = new(null, LoadDriveOptionsAsync)
+        }
+    ];
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(ReadDrive());
+        return ValueTask.FromResult(ReadDrive(context.Parameter(DriveSettingKey, SystemDrive)));
     }
 
-    /// <summary>Calculates used space on the volume that contains the Windows system directory.</summary>
-    private WidgetReading ReadDrive()
+    /// <summary>Returns ready, lettered drives for the host's searchable dropdown editor.</summary>
+    private static Task<IReadOnlyList<WidgetSettingOption>> LoadDriveOptionsAsync(string? dependency,
+        CancellationToken cancellationToken)
     {
+        var options = new List<WidgetSettingOption>();
+        foreach (var candidate in DriveInfo.GetDrives().OrderBy(drive => drive.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsDriveRoot(candidate.Name)) continue;
+            try
+            {
+                if (!candidate.IsReady) continue;
+                var letter = candidate.Name.TrimEnd('\\');
+                var label = candidate.VolumeLabel;
+                var system = candidate.Name.Equals(SystemDrive, StringComparison.OrdinalIgnoreCase);
+                var description = string.IsNullOrWhiteSpace(label) ? "" : $" · {label}";
+                if (system) description += " · System";
+                options.Add(new(candidate.Name, letter + description));
+            }
+            catch (IOException)
+            {
+                // A drive can become unavailable while the host is building the list.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Hidden or protected volumes are not presented as selectable drives.
+            }
+        }
+        return Task.FromResult<IReadOnlyList<WidgetSettingOption>>(options);
+    }
+
+    /// <summary>Calculates usage for the selected mounted drive, returning a useful unavailable state on failure.</summary>
+    private static WidgetReading ReadDrive(string driveRoot)
+    {
+        if (!IsDriveRoot(driveRoot))
+            return new("—", Detail: "Choose a drive in the widget library settings.") { Title = "Drive" };
+
         try
         {
-            var total = systemDrive.TotalSize;
+            var drive = DriveInfo.GetDrives().FirstOrDefault(candidate =>
+                candidate.Name.Equals(driveRoot, StringComparison.OrdinalIgnoreCase));
+            if (drive is null || !drive.IsReady)
+                return new("—", Detail: $"Drive {driveRoot.TrimEnd('\\')} is unavailable.")
+                {
+                    Title = $"Storage {driveRoot.TrimEnd('\\')}"
+                };
+
+            var total = drive.TotalSize;
             if (total > 0)
             {
-                var free = systemDrive.TotalFreeSpace;
+                var free = drive.TotalFreeSpace;
                 var used = Math.Max(0, total - free);
                 var percent = 100d * used / total;
                 const double gibibyte = 1024d * 1024 * 1024;
-                var detail = $"Windows drive: {systemDrive.Name}\nUsed: {used / gibibyte:0.#} GiB ({percent:0.#}%)" +
+                var detail = $"Drive: {drive.Name}\nUsed: {used / gibibyte:0.#} GiB ({percent:0.#}%)" +
                     $"\nFree: {free / gibibyte:0.#} GiB\nCapacity: {total / gibibyte:0.#} GiB";
-                return new($"{percent:0}%", percent, detail);
+                return new($"{percent:0}%", percent, detail)
+                {
+                    Title = $"Storage {drive.Name.TrimEnd('\\')}",
+                    Summary = $"{free / gibibyte:0.#} GiB free"
+                };
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
         }
-        return new("—", Detail: $"Storage statistics are unavailable for {systemDrive.Name}.");
+        return new("—", Detail: $"Storage statistics are unavailable for {driveRoot.TrimEnd('\\')}.")
+        {
+            Title = $"Storage {driveRoot.TrimEnd('\\')}"
+        };
     }
+
+    /// <summary>Accepts only canonical drive-letter roots so saved settings cannot target arbitrary paths.</summary>
+    private static bool IsDriveRoot(string? value) => value is { Length: 3 } && char.IsAsciiLetter(value[0]) &&
+        value[1] == ':' && value[2] == '\\';
 }

@@ -40,13 +40,22 @@ public sealed class RssWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#AEC8FF";
     /// <inheritdoc/>
-    public int MinimumValueWidth => 260;
-    /// <inheritdoc/>
-    public int MinimumTitleWidth => 112;
-    /// <inheritdoc/>
-    public bool ScrollOverflowingValue => true;
-    /// <inheritdoc/>
-    public bool ShowActivityIndicator => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 250,
+        CompactHeaderWidth: 108, CompactBodyWidth: 250)
+    {
+        DetailHeaderWidth = 158,
+        DetailHeaderFollowsBodyWidth = true,
+        DetailFooterWidth = 68,
+        DetailReadout = new(19, ScrollOverflowingText: true),
+        CompactReadout = new(16, ScrollOverflowingText: true),
+        DetailIndicators = [new(WidgetIndicatorKind.Activity, WidgetRegion.Header, WidgetAnchor.TopRight)],
+        CompactIndicators = [new(WidgetIndicatorKind.Activity, WidgetRegion.Body, WidgetAnchor.MiddleRight)]
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
@@ -104,18 +113,19 @@ public sealed class RssWidget : IDeskBarsWidget
         var source = snapshot?.Title ?? feed.Host;
         var details = new List<string>();
         if (snapshot?.Latest is { } entry) details.Add(entry.Title);
-        details.Add(source);
         if (snapshot?.Latest?.Published is { } published)
             details.Add(published.ToLocalTime().ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
         if (message is not null) details.Add(message);
         if (snapshot?.Latest is not { } latest)
-            return new WidgetReading("—", Detail: string.Join('\n', details)) { Title = title };
+            return new WidgetReading("—", Detail: string.Join('\n', details))
+            { Title = title, TooltipFooter = $"Source: {source}" };
 
         if (message is not null) details.Add("Showing the last available entry.");
         return new WidgetReading(latest.Title, Detail: string.Join('\n', details))
         {
             Title = title,
             Summary = latest.Published is { } publishedAt ? Age(context.LocalTime - publishedAt) : null,
+            TooltipFooter = $"Source: {source}",
             Link = latest.Link,
             // Hash the full URL so different feeds have separate baselines without storing their URL in activity history.
             Activity = new WidgetActivity(Hash(feed.AbsoluteUri), Hash(latest.Id), latest.Published ?? context.LocalTime,

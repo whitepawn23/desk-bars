@@ -42,6 +42,16 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
         }
     }
 
+    /// <summary>Clears a stale reading so the next visible activation performs a fresh asynchronous read.</summary>
+    internal void ResetForNextActivation()
+    {
+        if (pending is { IsCompleted: false }) discardPending = true;
+        Reading = Action is null ? new("—", Detail: "Waiting for the widget") : new("Ready");
+        lastStarted = null;
+        retryAfter = null;
+        loadingVisible = false;
+    }
+
     /// <summary>Instantiates the same plugin type with independent state and the original library metadata.</summary>
     internal WidgetPlugin CreateBarInstance() =>
         new(null, (IDeskBarsWidget)Activator.CreateInstance(widget.GetType())!, Info, null);
@@ -85,7 +95,9 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
         lastStarted = null;
         retryAfter = null;
         var location = Info.SettingsPerBar ? "the bar's Widgets tab" : "the widget library";
-        Reading = new("—", Detail: Configuration.Ready ? "Waiting for the widget" : $"Configure this widget in {location}.");
+        Reading = Action is not null && Configuration.Ready
+            ? new("Ready")
+            : new("—", Detail: Configuration.Ready ? "Waiting for the widget" : $"Configure this widget in {location}.");
     }
 
     /// <summary>Publishes a completed reading and starts another when its interval and backoff permit.</summary>

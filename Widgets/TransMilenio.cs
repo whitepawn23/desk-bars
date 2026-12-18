@@ -28,15 +28,31 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#FFA98F";
     /// <inheritdoc/>
-    public int MinimumTitleWidth => 155;
-    /// <inheritdoc/>
-    public int MinimumValueWidth => 202;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 210,
+        CompactHeaderWidth: 118, CompactBodyWidth: 144)
+    {
+        DetailHeaderWidth = 154,
+        DetailHeaderFollowsBodyWidth = true,
+        DetailFooterWidth = 210,
+        FooterColor = "#9AA6B8",
+        DetailFooterContent = context => WidgetVisuals.CardFooter(context),
+        DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+        DetailReadout = new(22),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight,
+        DetailIndicators = [new(WidgetIndicatorKind.Status, WidgetRegion.Header, WidgetAnchor.TopRight)],
+        CompactIndicators = [new(WidgetIndicatorKind.Status, WidgetRegion.Body, WidgetAnchor.MiddleRight)]
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter),
+            [new(WidgetIndicatorKind.Status, WidgetRegion.Body, WidgetAnchor.TopRight)])
+    };
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
     public bool SettingsPerBar => true;
-    /// <inheritdoc/>
-    public bool ShowStatusIndicator => true;
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(30, 30, 300)
     {
@@ -72,10 +88,20 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         try { route = await Feed.GetRouteAsync(routeId, cancellationToken).ConfigureAwait(false); }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && TransMilenioFeed.IsSourceError(error))
         {
-            return new("Sin datos", Detail: "Sin datos en tiempo real ni en el horario publicado.") { Status = WidgetReadingStatus.NotLive };
+            return new("Sin datos", Detail: "Sin datos en tiempo real ni en el horario publicado.")
+            {
+                Status = WidgetReadingStatus.NotLive,
+                CardFooter = "No arrival data available",
+                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+            };
         }
         if (route is null || !route.Stops.TryGetValue(stopId, out var stop))
-            return new("Sin datos", Detail: "Sin datos para la ruta y el paradero seleccionados.") { Status = WidgetReadingStatus.NotLive };
+            return new("Sin datos", Detail: "Sin datos para la ruta y el paradero seleccionados.")
+            {
+                Status = WidgetReadingStatus.NotLive,
+                CardFooter = "No arrival data available",
+                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+            };
 
         var realtime = await TransMilenioFeed.ReadLiveAsync(route, stopId, context.LocalTime, cancellationToken).ConfigureAwait(false);
         return CreateReading(route, stop, realtime, context.LocalTime, context.Parameter("timeFormat", "24") == "12");
@@ -91,7 +117,12 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         var point = $"Paradero: {route.StopLabel(stop)}";
         if (arrival is null)
             return new("Sin datos", Detail: $"{destination}\n{point}\nSin datos en tiempo real ni llegadas programadas en las próximas 24 horas.")
-            { Title = title, Status = WidgetReadingStatus.NotLive };
+            {
+                Title = title,
+                Status = WidgetReadingStatus.NotLive,
+                CardFooter = "No arrival data available",
+                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+            };
 
         var minutes = Math.Max(0, (int)Math.Ceiling((arrival.Value - now).TotalMinutes));
         var local = arrival.Value.ToOffset(TransMilenioFeed.BogotaOffset);
@@ -101,13 +132,17 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         var clock = datePrefix + local.ToString(clockFormat, CultureInfo.InvariantCulture);
         var live = realtime.Arrival is not null;
         var status = live ? "En tiempo real" : "Programado";
+        var updatedAt = (live ? realtime.UpdatedAt ?? now : now).ToOffset(TransMilenioFeed.BogotaOffset);
         var source = !live
             ? $"Horario oficial · {route.FeedVersion}"
             : $"Predicción oficial · {realtime.UpdatedAt?.ToOffset(TransMilenioFeed.BogotaOffset):HH:mm:ss}";
-        var detail = $"{destination}\n{point}\n{status} · {clock} (Bogotá) · {minutes} min\n{source}";
+        var detail = $"{destination}\n{point}\n{status} · {clock} (Bogotá) · {minutes} min";
         return new($"{clock} · {minutes} min", Detail: detail)
         {
-            Title = title, Status = live ? WidgetReadingStatus.Live : WidgetReadingStatus.NotLive
+            Title = title,
+            Status = live ? WidgetReadingStatus.Live : WidgetReadingStatus.NotLive,
+            CardFooter = $"{(live ? "Live data" : "Scheduled")} · Updated {updatedAt:HH:mm}",
+            TooltipFooter = $"Source: {source}"
         };
     }
 

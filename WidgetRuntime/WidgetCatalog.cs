@@ -7,11 +7,9 @@ namespace DesktopBars;
 
 /// <summary>Validated widget metadata used by the library and bar renderer.</summary>
 internal sealed record WidgetInfo(string Id, string Name, string Category, string Description, string Tooltip, string Accent,
-    int MinimumValueWidth, int MinimumTitleWidth, bool ScrollOverflowingValue,
-    bool ShowMeter, bool ShowSideMeter, bool ShowTrend, bool ShowTrendLegend, string SourcePath,
-    IReadOnlyList<WidgetSetting> Settings, int RefreshSeconds, ImageSource? Icon, bool ShowActivityIndicator,
-    IReadOnlyDictionary<string, ImageSource> ReadingIcons, bool ShowLinkButton, WidgetClock? Clock,
-    bool SettingsPerBar, bool ShowStatusIndicator);
+    string SourcePath, IReadOnlyList<WidgetSetting> Settings, int RefreshSeconds, ImageSource? Icon,
+    IReadOnlyDictionary<string, ImageSource> ReadingIcons, WidgetClock? Clock, bool SettingsPerBar,
+    WidgetPresentation Presentation);
 
 /// <summary>The most recent activity within a widget's current resource scope.</summary>
 internal sealed record WidgetActivityState(string Scope, string Id, DateTimeOffset Time, bool Unread);
@@ -127,6 +125,13 @@ internal sealed class WidgetCatalog : IDisposable
     internal WidgetReading Read(string id) =>
         plugins.TryGetValue(id, out var plugin) ? plugin.Reading : new("—", Detail: "Widget unavailable");
 
+    /// <summary>Expires readings for widgets that no loaded bar currently uses.</summary>
+    internal void ResetForNextActivation(IEnumerable<string> ids)
+    {
+        foreach (var id in ids.Distinct(StringComparer.OrdinalIgnoreCase))
+            if (plugins.TryGetValue(id, out var plugin)) plugin.ResetForNextActivation();
+    }
+
     /// <summary>Polls one independent instance per configured bar assignment, removing inactive instances.</summary>
     internal void PollBarWidgets(IReadOnlyList<BarDefinition> bars)
     {
@@ -167,8 +172,8 @@ internal sealed class WidgetCatalog : IDisposable
             ? plugins.GetValueOrDefault(widgetId)?.IsLoading == true
             : barPlugins.GetValueOrDefault((bar, instanceId))?.IsLoading == true;
 
-    /// <summary>Reads current tooltip text for an action widget without starting its action.</summary>
-    internal string? ReadActionTooltip(string id) =>
+    /// <summary>Reads a widget's current tooltip text without starting a read or action.</summary>
+    internal string? ReadTooltip(string id) =>
         plugins.TryGetValue(id, out var plugin) ? plugin.ReadTooltip() : null;
 
     /// <summary>Checks whether the current reading matches an unread item.</summary>

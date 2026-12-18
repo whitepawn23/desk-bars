@@ -44,11 +44,27 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#78C8E8";
     /// <inheritdoc/>
-    public int MinimumValueWidth => 138;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 186,
+        CompactHeaderWidth: 96, CompactBodyWidth: 110)
+    {
+        DetailHeaderWidth = 132,
+        DetailHeaderFollowsBodyWidth = true,
+        DetailFooterWidth = 146,
+        DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+        DetailReadout = new(22),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight,
+        DetailIndicators = [new(WidgetIndicatorKind.Status, WidgetRegion.Header, WidgetAnchor.TopRight)],
+        CompactIndicators = [new(WidgetIndicatorKind.Status, WidgetRegion.Body, WidgetAnchor.MiddleRight)]
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(340,
+            new(340, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(340, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter),
+            [new(WidgetIndicatorKind.Status, WidgetRegion.Body, WidgetAnchor.TopRight)])
+    };
     /// <inheritdoc/>
     public bool IsConfigurable => true;
-    /// <inheritdoc/>
-    public bool ShowStatusIndicator => true;
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(300, 300, 900)
     {
@@ -104,8 +120,12 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
                     Detail = saved.Detail + "\nRefresh unavailable; showing the last known positions.",
                     Status = WidgetReadingStatus.NotLive
                 }
-                : new("—", Detail: $"Live aircraft data is unavailable for {airport.Name}.\nSource: adsb.lol · ODbL 1.0.")
-                { Title = airport.Name, Status = WidgetReadingStatus.NotLive };
+                : new("—", Detail: $"Live aircraft data is unavailable for {airport.Name}.")
+                {
+                    Title = airport.Name,
+                    Status = WidgetReadingStatus.NotLive,
+                    TooltipFooter = "Source: adsb.lol · Open Database License (ODbL 1.0)"
+                };
         }
     }
 
@@ -127,7 +147,8 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
             "Live ADS-B positions · Community receiver coverage"
         };
         details.AddRange(aircraft.Take(5).Select(FormatAircraft));
-        details.Add("Source: adsb.lol · Open Database License (ODbL 1.0)");
+        var source = "Source: adsb.lol · Open Database License (ODbL 1.0)";
+        details.Add(source);
         var value = total == 1 ? "1 aircraft" : $"{total} aircraft";
         var summaryText = summary is null ? null :
             $"{summary.CallSign ?? summary.Registration ?? "Aircraft"} · {summary.DistanceKilometers.ToString("0", Format)} km";
@@ -135,7 +156,9 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
         {
             Title = airport.Name,
             Summary = summaryText,
-            Status = WidgetReadingStatus.Live
+            Status = WidgetReadingStatus.Live,
+            TooltipBody = string.Join('\n', details.Take(details.Count - 1)),
+            TooltipFooter = source
         };
     }
 

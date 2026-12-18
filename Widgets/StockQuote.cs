@@ -31,6 +31,40 @@ public sealed class StockQuoteWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#91C9FF";
     /// <inheritdoc/>
+    public WidgetPresentation Presentation
+    {
+        get
+        {
+            var standard = WidgetPresentation.Standard(new(DetailBodyWidth: 166,
+                CompactHeaderWidth: 82, CompactBodyWidth: 128)
+            {
+                DetailHeaderWidth = 166,
+                DetailHeaderFollowsBodyWidth = true,
+                DetailFooterFollowsBodyWidth = true,
+                DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+                ShowSummaryInHeader = true,
+                HeaderSummaryColor = "#9AA6B8",
+                DetailFooterWidth = 166,
+                FooterColor = "#9AA6B8",
+                DetailFooterContent = context => WidgetVisuals.CardFooter(context),
+                DetailReadout = new(22),
+                CompactReadout = new(16)
+            });
+            return standard with
+            {
+                TooltipLayout = new WidgetTooltipLayout(300,
+                    new(300, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+                    new(300, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), []),
+                Compact = standard.Compact with
+                {
+                    Header = new(82, WidgetAnchor.MiddleLeft, context => WidgetVisuals.Heading(context, compact: true)),
+                    Body = new(128, WidgetAnchor.MiddleLeft, context =>
+                        WidgetVisuals.CompactValueWithChange(context, defaultChangeColor: "#9AA6B8"))
+                }
+            };
+        }
+    }
+    /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(3600, 3600, 86400)
@@ -92,10 +126,14 @@ public sealed class StockQuoteWidget : IDeskBarsWidget
             throw new FormatException("The response does not match the requested ticker.");
 
         var changeText = quote.GetProperty("10. change percent").GetString();
+        var highText = quote.GetProperty("03. high").GetString();
+        var lowText = quote.GetProperty("04. low").GetString();
         if (!DateOnly.TryParseExact(quote.GetProperty("07. latest trading day").GetString(), "yyyy-MM-dd", Format,
                 DateTimeStyles.None, out var date) ||
             !decimal.TryParse(quote.GetProperty("05. price").GetString(), NumberStyles.Number, Format, out var price) ||
-            !decimal.TryParse(changeText?.TrimEnd('%'), NumberStyles.Number, Format, out var percent))
+            !decimal.TryParse(changeText?.TrimEnd('%'), NumberStyles.Number, Format, out var percent) ||
+            !decimal.TryParse(highText, NumberStyles.Number, Format, out var high) ||
+            !decimal.TryParse(lowText, NumberStyles.Number, Format, out var low))
             throw new FormatException("Alpha Vantage returned an incomplete quote.");
         var decimals = price is > 0 and < 0.01m ? "N4" : "N2";
         var exactPrice = price.ToString(decimals, Format);
@@ -106,10 +144,11 @@ public sealed class StockQuoteWidget : IDeskBarsWidget
             _ => exactPrice
         };
         var change = decimal.Round(percent, 2).ToString("+0.00;-0.00;0.00", Format) + "%";
-        return new(value, Detail: $"{symbol} · {exactPrice} ({change})\nTrading date: {date.ToString("dd MMM yyyy", Format)}" +
-            "\nSource: Alpha Vantage · Latest available quote")
+        return new(value, Detail: $"{symbol} · {exactPrice} ({change})\nTrading date: {date.ToString("dd MMM yyyy", Format)}")
         {
-            Summary = change, Title = ticker
+            Summary = change, SummaryColor = WidgetVisuals.SignedChangeColor(percent), Title = ticker,
+            CardFooter = $"Day range: {low.ToString(decimals, Format)}–{high.ToString(decimals, Format)} USD",
+            TooltipFooter = "Source: Alpha Vantage · Latest available quote"
         };
     }
 }

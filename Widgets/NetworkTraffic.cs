@@ -4,6 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using DeskBars.Widgets;
 using DesktopBars.WidgetSdk;
 
@@ -31,7 +34,29 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#65C9F1";
     /// <inheritdoc/>
-    public bool ShowTrend => true;
+    public WidgetPresentation Presentation
+    {
+        get
+        {
+            var standard = WidgetPresentation.Standard(new(DetailBodyWidth: 202,
+                CompactHeaderWidth: 96, CompactBodyWidth: 125)
+            {
+                DetailHeaderWidth = 148,
+                DetailReadout = new(20),
+                CompactReadout = new(16),
+                CompactBodyAnchor = WidgetAnchor.MiddleRight,
+                DetailIndicators = [],
+                CompactIndicators = []
+            });
+            return standard with
+            {
+                Detail = standard.Detail with
+                {
+                    Body = new(202, WidgetAnchor.MiddleLeft, CreateDetailBody)
+                }
+            };
+        }
+    }
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
@@ -71,4 +96,67 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
         double value => value.ToString("0", CultureInfo.InvariantCulture) + " B/s",
         _ => "—"
     };
+
+    /// <summary>Places the combined-rate chart beside a compact legend for its download and upload series.</summary>
+    private static FrameworkElement CreateDetailBody(IWidgetRenderContext context)
+    {
+        var body = new Grid { VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var readout = WidgetVisuals.Readout(context, new(20));
+        readout.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(readout, 0);
+        Grid.SetRow(readout, 0);
+        body.Children.Add(readout);
+
+        var legend = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0)
+        };
+        legend.Children.Add(CreateLegendItem("Download", "#65C9F1"));
+        legend.Children.Add(CreateLegendItem("Upload", "#FA8180"));
+        Grid.SetColumn(legend, 1);
+        Grid.SetRow(legend, 0);
+        body.Children.Add(legend);
+
+        var chart = WidgetVisuals.Trend(context);
+        Grid.SetRow(chart, 1);
+        Grid.SetColumnSpan(chart, 2);
+        body.Children.Add(chart);
+        return body;
+    }
+
+    /// <summary>Creates one legend row with a colored line swatch and its series label.</summary>
+    private static FrameworkElement CreateLegendItem(string label, string color)
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 1, 0, 1)
+        };
+        row.Children.Add(new Border
+        {
+            Width = 10,
+            Height = 2,
+            Background = (Brush)new BrushConverter().ConvertFromString(color)!,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 5, 0)
+        });
+        row.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 9,
+            Foreground = new SolidColorBrush(Color.FromRgb(181, 190, 205)),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = TextAlignment.Left,
+            TextWrapping = TextWrapping.NoWrap
+        });
+        return row;
+    }
 }

@@ -9,7 +9,8 @@ const toast = document.querySelector("#toast");
 const placements = [[0, "Left edge"], [4, "Right edge"], [3, "Floating"]];
 const placementLabels = new Map(placements);
 let state;
-let tab = "Layout";
+const editorTabs = ["Widgets", "Layout"];
+let tab = editorTabs[0];
 let toastTimeout;
 let draggedWidget;
 let reorderingWidgets = false;
@@ -116,7 +117,7 @@ function renderBarLink(item) {
   const name = escape(item.name);
   const position = placementLabels.get(item.placement) ?? "Floating";
   const details = state.loadingWidgets ? "Loading widgets…" :
-    count + (count === 1 ? " widget" : " widgets") + " · " + escape(position);
+    (item.isLoaded ? "" : "Unloaded · ") + count + (count === 1 ? " widget" : " widgets") + " · " + escape(position);
   return '<button class="bar-link" data-action="selectBar" data-id="' + id +
     '" aria-describedby="bar-details-' + id + '" aria-current="' +
     (id === state.selectedId ? "page" : "false") + '"><span class="bar-icon" aria-hidden="true"></span>' +
@@ -126,13 +127,18 @@ function renderBarLink(item) {
 
 /** Renders the selected bar and its active configuration tab. */
 function renderBar(bar) {
-  const tabs = ["Layout", "Widgets"].map(name =>
+  const tabs = editorTabs.map(name =>
     '<button class="tab" role="tab" data-tab="' + name + '" aria-selected="' + (name === tab) + '">' +
     name + "</button>").join("");
   const content = tab === "Widgets" ? renderWidgetSearch("assignments", renderAssignments(bar)) : renderLayout(bar);
   const trashIcon = '<svg class="trash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/></svg>';
+  const loadIcon = bar.isLoaded
+    ? '<svg class="bar-load-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>'
+    : '<svg class="bar-load-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 17v3h16v-3"/></svg>';
+  const loadLabel = bar.isLoaded ? "Unload bar" : "Load bar";
   return '<header class="page-head"><h1 class="bar-heading">' + barNameButton(bar.name) + '</h1>' +
-    '<div class="actions">' + button(trashIcon + "Remove bar", "requestRemoveBar", "danger-ghost", 'aria-haspopup="dialog"') +
+    '<div class="actions">' + button(loadIcon + loadLabel, "toggleBarLoaded", "ghost bar-load-button", 'aria-label="' + loadLabel + '" title="' + loadLabel + '"') +
+    button(trashIcon + "Remove bar", "requestRemoveBar", "danger-ghost", 'aria-haspopup="dialog"') +
     '</div></header><div class="tabs" role="tablist" aria-label="Bar settings">' +
     tabs + '</div><section role="tabpanel" aria-label="' + tab + '">' + content + "</section>";
 }
@@ -270,17 +276,6 @@ function autoWidgetWidth(bar, tileId, scale) {
 function widgetDimensionControls(bar, tileId, name, scale) {
   const width = bar.widgetWidths?.[tileId];
   const position = width ?? autoWidgetWidth(bar, tileId, scale);
-  const savedAlignment = bar.widgetAlignments?.[tileId];
-  const alignment = savedAlignment === 0 || savedAlignment === "Center" ? "center" :
-    savedAlignment === 2 || savedAlignment === "End" ? "end" : "start";
-  const alignmentControl = '<div class="widget-alignment"><span>Content alignment</span>' +
-    '<div class="alignment-segment" role="group" aria-label="Content alignment for ' + name + '" ' +
-    'data-align-group="' + tileId + '" data-selected-index="' + (alignment === "start" ? 0 : alignment === "center" ? 1 : 2) +
-    '" style="--hover-index:' + (alignment === "start" ? 0 : alignment === "center" ? 1 : 2) + '">' +
-    '<span class="alignment-hover-bubble" aria-hidden="true"></span>' +
-    alignmentButton(tileId, "start", "Left", "M3 5h18M3 9h12M3 13h15M3 17h9", alignment === "start") +
-    alignmentButton(tileId, "center", "Center", "M3 5h18M6 9h12M4 13h16M7 17h10", alignment === "center") +
-    alignmentButton(tileId, "end", "Right", "M3 5h18M9 9h12M6 13h15M12 17h9", alignment === "end") + '</div></div>';
   return '<div class="widget-dimensions"><div class="widget-dimension"><span>Scale</span>' +
     '<input type="range" min="50" max="150" value="' + scale + '" data-tile-scale="' + tileId +
     '" aria-label="Scale for ' + name + '" aria-valuetext="' + scale + '%">' +
@@ -290,15 +285,7 @@ function widgetDimensionControls(bar, tileId, name, scale) {
     '" data-tile-width="' + tileId + '" aria-label="Width for ' + name + '" aria-valuetext="' +
     (width == null ? "Auto" : width + " px") + '"><button type="button" class="button ghost widget-dimension-reset" ' +
     'data-reset-tile-width aria-label="Restore automatic width for ' + name + '" data-tooltip="Restore automatic width">' +
-    (width == null ? "Auto" : width + " px") + '</button></div>' + alignmentControl + '</div>';
-}
-
-/** Renders one accessible, exclusive alignment option using a shared line icon. */
-function alignmentButton(tileId, value, label, path, selected) {
-  return '<button type="button" class="alignment-option" data-align-option data-tile-align="' + tileId +
-    '" data-align-value="' + value + '" aria-label="' + label + '" data-tooltip="' + label +
-    '" aria-pressed="' + selected + '"><svg viewBox="0 0 24 22" aria-hidden="true" fill="none" stroke="currentColor" ' +
-    'stroke-width="1.8" stroke-linecap="round"><path d="' + path + '"/></svg></button>';
+    (width == null ? "Auto" : width + " px") + '</button></div></div>';
 }
 
 /** Displays either the selected width or the automatic position for the current scale. */
@@ -372,7 +359,7 @@ function renderWidgetSearch(scope, rows) {
 }
 
 /** Groups matching widgets and retains the open categories for the current view. */
-function renderWidgetCategories(scope, widgets, renderRow) {
+function renderWidgetCategories(scope, widgets, renderRow, options = {}) {
   const search = widgetSearch[scope];
   const categories = new Map();
   for (const widget of widgets) {
@@ -384,12 +371,19 @@ function renderWidgetCategories(scope, widgets, renderRow) {
   return [...categories.entries()]
     .sort(([left], [right]) => Number(left === "other") - Number(right === "other") || left.localeCompare(right))
     .map(([key, category]) => {
-      const count = category.widgets.length;
+      const available = options.allWidgets?.filter(widget => (widget.category || "Other").toLowerCase() === key) ?? category.widgets;
+      const count = available.length;
+      const used = options.assignedIds
+        ? available.filter(widget => options.assignedIds.has(widget.id.toLowerCase())).length
+        : null;
       const name = escape(category.name);
+      const countLabel = count + (count === 1 ? " widget" : " widgets") +
+        (used > 0 ? ' · <strong class="category-used-count">' + used + " on bar</strong>" : "");
+      const countTooltip = used === null ? "" : ' title="' + count + " available widgets; " + used + " used in this bar" + '"';
       return '<details class="widget-category" data-category="' + escape(key) + '" data-category-scope="' + scope +
         '"' + (search.query || search.expanded.has(key) ? " open" : "") + '>' +
         '<summary><span class="category-name" data-tooltip="' + name +
-        '">' + name + '</span><span class="category-count">' + count + (count === 1 ? " widget" : " widgets") +
+        '">' + name + '</span><span class="category-count"' + countTooltip + '>' + countLabel +
         '</span><span class="category-chevron" aria-hidden="true"></span></summary><div class="category-widgets">' +
         category.widgets.map(renderRow).join("") + '</div></details>';
     }).join("");
@@ -439,7 +433,7 @@ function renderAssignments(bar) {
   };
   const rows = reorderingWidgets
     ? visible.map(renderRow).join("")
-    : renderWidgetCategories("assignments", visible, renderRow);
+    : renderWidgetCategories("assignments", visible, renderRow, { allWidgets: available, assignedIds });
   const toolbar = assigned.length > 1 || reorderingWidgets
     ? '<div class="widget-order">' + button("Reorder on bar", "widgetOrder", "ghost",
       'type="button" aria-pressed="' + reorderingWidgets + '"') + '</div>'
@@ -565,15 +559,16 @@ function toggleWidgetOrder() {
 }
 
 /** Sends a navigation command and resets editor state shared by bar and library views. */
-function navigateDashboard(action, barId, nextTab) {
+function navigateDashboard(action, barId) {
   reorderingWidgets = false;
-  if (nextTab) tab = nextTab;
+  tab = editorTabs[0];
   send(action, { barId });
 }
 
 const dashboardActions = {
-  addBar: (_, bar) => navigateDashboard("addBar", bar?.id ?? 0, "Layout"),
-  selectBar: button => navigateDashboard("selectBar", Number(button.dataset.id), "Layout"),
+  addBar: (_, bar) => navigateDashboard("addBar", bar?.id ?? 0),
+  selectBar: button => navigateDashboard("selectBar", Number(button.dataset.id)),
+  toggleBarLoaded: (_, bar) => bar && send("toggleBarLoaded", { barId: bar.id }),
   library: (_, bar) => navigateDashboard("library", bar?.id ?? 0),
   widgetOrder: toggleWidgetOrder,
   openFolder: () => send("openFolder"),
@@ -602,7 +597,6 @@ const dashboardActions = {
 };
 
 const editorButtonRoutes = [
-  ["[data-align-option]", (button, bar) => selectWidgetAlignment(button, bar)],
   ["#reset-bar-height", (button, bar) => bar && updateBarHeight(bar, button.previousElementSibling, null)],
   ["[data-reset-tile-scale]", resetWidgetScale],
   ["[data-reset-tile-width]", resetWidgetWidth],
@@ -623,61 +617,6 @@ const editorButtonRoutes = [
     barId: bar.id, property: "compactWidgets", value: button.dataset.presentation === "compact"
   })],
 ];
-
-/** Applies and persists a widget's alignment while updating the selected segment immediately. */
-function selectWidgetAlignment(button, bar) {
-  if (!bar) return;
-  const group = button.closest("[data-align-group]");
-  const buttons = [...group.querySelectorAll("[data-align-option]")];
-  const index = buttons.indexOf(button);
-  if (index < 0) return;
-  buttons.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
-  group.dataset.selectedIndex = String(index);
-  send("setWidgetAlignment", {
-    barId: bar.id, widgetId: button.dataset.tileAlign,
-    value: button.dataset.alignValue === "start" ? "Start" : button.dataset.alignValue === "end" ? "End" : "Center"
-  });
-}
-
-/** Moves the shared hover bubble to an option without changing the saved selection. */
-workspace.addEventListener("pointermove", event => {
-  const group = event.target.closest("[data-align-group]");
-  const option = event.target.closest("[data-align-option]");
-  if (!group || !option || !group.contains(option)) return;
-  const index = [...group.querySelectorAll("[data-align-option]")].indexOf(option);
-  moveAlignmentBubble(group, index, true);
-});
-
-/** Returns the hover bubble to the saved option when the pointer leaves the segmented control. */
-workspace.addEventListener("pointerout", event => {
-  const group = event.target.closest("[data-align-group]");
-  if (!group || group.contains(event.relatedTarget)) return;
-  moveAlignmentBubble(group, Number(group.dataset.selectedIndex), false);
-});
-
-/** Drives the single animated bubble and briefly rounds its leading edge while it travels. */
-function moveAlignmentBubble(group, index, visible) {
-  const previous = Number(group.style.getPropertyValue("--hover-index") || group.dataset.selectedIndex);
-  const direction = Math.sign(index - previous);
-  group.style.setProperty("--hover-index", String(index));
-  group.dataset.bubbleVisible = String(visible);
-  clearTimeout(group.alignmentBubbleHideTimer);
-  if (visible) delete group.dataset.bubbleReturning;
-  else group.dataset.bubbleReturning = "true";
-  if (!direction || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    delete group.dataset.bubbleDirection;
-    delete group.dataset.bubbleMoving;
-  } else {
-    group.dataset.bubbleDirection = direction > 0 ? "right" : "left";
-    group.dataset.bubbleMoving = "true";
-    clearTimeout(group.alignmentBubbleTimer);
-    group.alignmentBubbleTimer = setTimeout(() => delete group.dataset.bubbleMoving, 350);
-  }
-  if (!visible) group.alignmentBubbleHideTimer = setTimeout(() => {
-    delete group.dataset.bubbleReturning;
-    group.dataset.bubbleVisible = "false";
-  }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420);
-}
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
@@ -866,7 +805,10 @@ bridge?.addEventListener("message", event => {
     dashboardDialogs.showConfigurationResult(event.data);
     return;
   }
-  if (event.data.selectedId !== state?.selectedId) reorderingWidgets = false;
+  if (event.data.selectedId !== state?.selectedId) {
+    tab = editorTabs[0];
+    reorderingWidgets = false;
+  }
   state = event.data;
   for (const bar of state.bars) bar.widgetScales = Object.assign(Object.create(null), bar.widgetScales);
   render();

@@ -56,7 +56,13 @@ internal sealed class FileWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => definition.Color ?? "#82DFC1";
     /// <inheritdoc/>
-    public bool ShowMeter => definition.ShowMeter;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 178,
+        CompactHeaderWidth: 76, CompactBodyWidth: 104)
+    {
+        DetailHeaderWidth = 118,
+        DetailReadout = new(20, ShowMeter: definition.ShowMeter),
+        CompactReadout = new(16)
+    });
 
     /// <summary>Reads and validates a declarative widget definition.</summary>
     internal static FileWidget Load(string path)

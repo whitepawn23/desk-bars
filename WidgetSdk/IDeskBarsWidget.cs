@@ -1,7 +1,7 @@
 namespace DesktopBars.WidgetSdk;
 
-/// <summary>Defines a widget's metadata, configuration, and readings independently of the DeskBars UI.</summary>
-/// <remarks>The host schedules reads and renders the returned data. Implementations own their data sources and may implement <see cref="IDisposable"/> to release them on unload.</remarks>
+/// <summary>Defines a widget's metadata, configuration, readings, and native presentation.</summary>
+/// <remarks>The widget owns its data source and WPF region content. The host schedules reads, composes declared regions, and supplies shared loading and indicator visuals. Implementations may implement <see cref="IDisposable"/> to release resources on unload.</remarks>
 public interface IDeskBarsWidget
 {
     /// <summary>A stable identifier used for saved settings and bar assignments.</summary>
@@ -10,9 +10,9 @@ public interface IDeskBarsWidget
     string Name { get; }
     /// <summary>The category shown in the widget library and bar editor.</summary>
     string Category => "Other";
-    /// <summary>The optional filename of a PNG beside the widget source.</summary>
+    /// <summary>The optional PNG filename in assets/img/&lt;widget file stem&gt; relative to the widget folder.</summary>
     string? IconFile => null;
-    /// <summary>Optional PNG filenames beside the widget source that readings can select as alternative icons.</summary>
+    /// <summary>Optional PNG filenames in the same image folder that readings can select as alternative icons.</summary>
     IReadOnlyList<string> IconFiles => [];
 
     /// <summary>The description presented in the library and bar editor.</summary>
@@ -31,26 +31,8 @@ public interface IDeskBarsWidget
     WidgetAction? ClickAction => null;
     /// <summary>The widget accent in <c>#RRGGBB</c> notation.</summary>
     string Accent => "#A7BCFA";
-    /// <summary>The minimum width in device-independent pixels reserved for the main value, or zero for the standard width.</summary>
-    int MinimumValueWidth => 0;
-    /// <summary>The minimum width in device-independent pixels reserved for a changing title in compact mode.</summary>
-    int MinimumTitleWidth => 0;
-    /// <summary>Whether overflowing values should scroll within their reserved space.</summary>
-    bool ScrollOverflowingValue => false;
-    /// <summary>Whether the host should display a meter when a percentage is supplied.</summary>
-    bool ShowMeter => false;
-    /// <summary>Whether to prefer a side meter in the detailed presentation.</summary>
-    bool ShowSideMeter => false;
-    /// <summary>Whether to draw trend data in detailed presentation.</summary>
-    bool ShowTrend => false;
-    /// <summary>Whether to show labels for displayed trend series.</summary>
-    bool ShowTrendLegend => true;
-    /// <summary>Whether to show a badge for an unread activity item.</summary>
-    bool ShowActivityIndicator => false;
-    /// <summary>Reserves an indicator for the current reading's live or fallback status.</summary>
-    bool ShowStatusIndicator => false;
-    /// <summary>Opens reading links from a dedicated external-link button on the widget.</summary>
-    bool ShowLinkButton => false;
+    /// <summary>Defines the detailed and compact content regions, widths, anchors, and indicators.</summary>
+    WidgetPresentation Presentation { get; }
     /// <summary>Optional clock readout that can display several time zones on each bar.</summary>
     WidgetClock? Clock => null;
 

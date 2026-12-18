@@ -12,7 +12,7 @@ internal static class ClockWidget
     private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("en-US");
     private static readonly WidgetSettingOption[] CityZones =
     [
-        new(LocalZone, "Local Time"),
+        new(LocalZone, "Device Time"),
         new("America/Bogota", "Bogotá"),
         new("Europe/London", "London"),
         new("UTC", "UTC"),
@@ -77,9 +77,14 @@ internal static class ClockWidget
         var now = TimeZoneInfo.ConvertTime(timestamp, zone);
         var name = zone.IsDaylightSavingTime(now) ? zone.DaylightName : zone.StandardName;
         var format = (twelveHour ? "h:mm" : "HH:mm") + (includeSeconds ? ":ss" : "") +
-            (twelveHour ? " tt" : "") + " '·' dd MMM";
+            (twelveHour ? " tt" : "");
         var value = now.ToString(format, DisplayCulture);
         var detail = $"{choice.Label}\n{now.ToString("dddd, dd MMMM yyyy", DisplayCulture)}\n{name} (UTC{now:zzz})";
-        return new(value, Detail: detail) { Title = choice.Label };
+        return new(value, Detail: detail)
+        {
+            Title = choice.Label,
+            Summary = now.ToString("dddd, dd MMMM", DisplayCulture),
+            TooltipFooter = "Source: System clock · Windows time zone data"
+        };
     }
 }

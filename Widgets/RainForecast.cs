@@ -13,7 +13,7 @@ public sealed class WeatherWidget : IDeskBarsWidget
 {
     private const string DefaultCity = "Bogotá, Colombia";
     private const string SeriesColor = "#79CFFF";
-    private const string Attribution = "Open-Meteo · CC BY 4.0 · Weather summary";
+    private const string Attribution = "Source: Open-Meteo · CC BY 4.0";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly string[] Cities =
     [
@@ -45,6 +45,23 @@ public sealed class WeatherWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => SeriesColor;
     /// <inheritdoc/>
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 174,
+        CompactHeaderWidth: 70, CompactBodyWidth: 112)
+    {
+        DetailHeaderWidth = 118,
+        DetailFooterWidth = 174,
+        DetailFooterFollowsBodyWidth = true,
+        DetailFooterContent = context => WidgetVisuals.CardFooter(context),
+        DetailReadout = new(21),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    }) with
+    {
+        TooltipLayout = new WidgetTooltipLayout(320,
+            new(320, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+            new(320, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), [])
+    };
+    /// <inheritdoc/>
     public string IconFile => "weather-cloud.png";
     /// <inheritdoc/>
     public IReadOnlyList<string> IconFiles { get; } =
@@ -52,10 +69,6 @@ public sealed class WeatherWidget : IDeskBarsWidget
         "weather-sun.png", "weather-moon.png", "weather-partly-cloudy.png", "weather-night-cloud.png",
         "weather-cloud.png", "weather-fog.png", "weather-rain.png", "weather-snow.png", "weather-storm.png"
     ];
-    /// <inheritdoc/>
-    public int MinimumValueWidth => 132;
-    /// <inheritdoc/>
-    public int MinimumTitleWidth => 80;
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
@@ -181,12 +194,22 @@ public sealed class WeatherWidget : IDeskBarsWidget
         var temperatureLabel = FormattableString.Invariant($"{temperature:0} °C");
         var value = temperatureLabel;
         var detail = new List<string> { city.DisplayName, $"{temperatureLabel} · {condition}" };
+        var footer = new List<string>();
         if (current.FeelsLike is double feelsLike)
+        {
             detail.Add($"Feels like {feelsLike.ToString("0", CultureInfo.InvariantCulture)} °C");
+            footer.Add($"Feels {feelsLike.ToString("0", CultureInfo.InvariantCulture)}°C");
+        }
         if (current.Humidity is double humidity)
+        {
             detail.Add($"Humidity {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
+            footer.Add($"Humidity {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
+        }
         if (current.WindSpeed is double windSpeed)
+        {
             detail.Add(FormattableString.Invariant($"Wind {windSpeed:0} km/h"));
+            footer.Add(FormattableString.Invariant($"Wind {windSpeed:0} km/h"));
+        }
         if (current.Precipitation is double precipitation)
             detail.Add(FormattableString.Invariant($"Precipitation in the last 15 min: {precipitation:0.0} mm"));
 
@@ -208,8 +231,13 @@ public sealed class WeatherWidget : IDeskBarsWidget
             detail.Add($"Highest chance in upcoming hours: {peak}%");
         }
         if (stale) detail.Add("Showing the last available update.");
-        detail.Add(Attribution);
-        return new(value, Detail: string.Join('\n', detail)) { Title = city.Name, IconFile = icon };
+        return new WidgetReading(value, Detail: string.Join('\n', detail))
+        {
+            Title = city.Name,
+            IconFile = icon,
+            CardFooter = footer.Count > 0 ? string.Join(" · ", footer) : null,
+            TooltipFooter = Attribution
+        };
     }
 
     /// <summary>Maps each supported WMO condition to a label and an icon, including clear and cloudy nights.</summary>
@@ -233,7 +261,8 @@ public sealed class WeatherWidget : IDeskBarsWidget
     };
 
     /// <summary>Reports missing data without displaying a zero percent forecast.</summary>
-    private static WidgetReading Unavailable(string message) => new("—", Detail: $"{message}\n{Attribution}");
+    private static WidgetReading Unavailable(string message) => new WidgetReading("—", Detail: message)
+    { TooltipFooter = Attribution };
 
     /// <summary>The resolved location and the time zone used for its labels.</summary>
     private sealed record ForecastLocation(string Name, string DisplayName, double Latitude, double Longitude, TimeZoneInfo TimeZone);

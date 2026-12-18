@@ -23,7 +23,15 @@ public sealed class MemoryWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#BEAFF7";
     /// <inheritdoc/>
-    public bool ShowMeter => true;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 142,
+        CompactHeaderWidth: 58, CompactBodyWidth: 52)
+    {
+        DetailHeaderWidth = 88,
+        DetailFooterWidth = 142,
+        FooterColor = "#9AA6B8",
+        DetailReadout = new(22, ShowMeter: true),
+        CompactReadout = new(16)
+    });
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
@@ -37,7 +45,10 @@ public sealed class MemoryWidget : IDeskBarsWidget
         var used = (status.TotalPhysical - status.AvailablePhysical) / gibibyte;
         var detail = $"Physical memory in use: {status.Load}%\nUsed: {used:0.#} GiB" +
             $"\nAvailable: {status.AvailablePhysical / gibibyte:0.#} GiB\nTotal: {status.TotalPhysical / gibibyte:0.#} GiB";
-        return ValueTask.FromResult(new WidgetReading($"{status.Load}%", status.Load, detail));
+        return ValueTask.FromResult(new WidgetReading($"{status.Load}%", status.Load, detail)
+        {
+            Summary = $"{status.AvailablePhysical / gibibyte:0.#} GiB available"
+        });
     }
 
     [StructLayout(LayoutKind.Sequential)]

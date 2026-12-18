@@ -79,7 +79,7 @@ public partial class MainWindow
                     var resized = current with { Scale = scale };
                     clocks[index] = resized;
                     bar.Clocks = clocks.ToArray();
-                    windows[bar].ApplyClockScale(resized);
+                    if (windows.TryGetValue(bar, out var clockWindow)) clockWindow.ApplyClockScale(resized);
                     ScheduleSave();
                     return;
                 case "color" when value.ValueKind == JsonValueKind.String:
@@ -99,8 +99,11 @@ public partial class MainWindow
             SetAssignment(bar, widgetId, hasClocks);
             return;
         }
-        windows[bar].Configure();
-        windows[bar].Display();
+        if (windows.TryGetValue(bar, out var window))
+        {
+            window.Configure();
+            window.Display();
+        }
         ScheduleSave();
     }
 

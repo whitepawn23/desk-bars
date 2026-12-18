@@ -28,11 +28,15 @@ public sealed class DownloadWidget : IDeskBarsWidget
     public string Tooltip => "Current download rate.";
     /// <inheritdoc/>
     public string Accent => "#8ECDE8";
-
     /// <inheritdoc/>
-    public bool ShowTrend => true;
-    /// <inheritdoc/>
-    public bool ShowTrendLegend => false;
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 156,
+        CompactHeaderWidth: 68, CompactBodyWidth: 82)
+    {
+        DetailHeaderWidth = 112,
+        DetailReadout = new(20, ShowTrend: true),
+        CompactReadout = new(16),
+        CompactBodyAnchor = WidgetAnchor.MiddleRight
+    });
 
     /// <inheritdoc/>
     public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)

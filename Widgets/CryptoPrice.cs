@@ -38,7 +38,39 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Accent => "#E5B95C";
     /// <inheritdoc/>
-    public int MinimumValueWidth => 130;
+    public WidgetPresentation Presentation
+    {
+        get
+        {
+            var standard = WidgetPresentation.Standard(new(DetailBodyWidth: 162,
+                CompactHeaderWidth: 82, CompactBodyWidth: 128)
+            {
+                DetailHeaderWidth = 162,
+                DetailHeaderFollowsBodyWidth = true,
+                DetailFooterFollowsBodyWidth = true,
+                DetailBodyAnchor = WidgetAnchor.MiddleLeft,
+                ShowSummaryInHeader = true,
+                HeaderSummaryColor = "#9AA6B8",
+                DetailFooterWidth = 162,
+                FooterColor = "#9AA6B8",
+                DetailFooterContent = context => WidgetVisuals.CardFooter(context),
+                DetailReadout = new(22),
+                CompactReadout = new(16)
+            });
+            return standard with
+            {
+                TooltipLayout = new WidgetTooltipLayout(300,
+                    new(300, WidgetAnchor.TopLeft, context => WidgetVisuals.TooltipBody(context)),
+                    new(300, WidgetAnchor.BottomLeft, WidgetVisuals.TooltipFooter), []),
+                Compact = standard.Compact with
+                {
+                    Header = new(82, WidgetAnchor.MiddleLeft, context => WidgetVisuals.Heading(context, compact: true)),
+                    Body = new(128, WidgetAnchor.MiddleLeft, context =>
+                        WidgetVisuals.CompactValueWithChange(context, defaultChangeColor: "#9AA6B8"))
+                }
+            };
+        }
+    }
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
@@ -99,11 +131,14 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
         var changeText = change.ToString("+0.00;-0.00;0.00", Format) + "%";
         var detail = $"{asset.Name}\n{pair}: {FormatPrice(price)} USDT\n" +
             $"24-hour change: {changeText}\n24-hour high: {FormatPrice(high)} USDT · low: {FormatPrice(low)} USDT\n" +
-            $"24-hour volume: {FormatPrice(volume)} USDT\nSource: Binance Spot";
+            $"24-hour volume: {FormatPrice(volume)} USDT";
         return new(FormatPrice(price), Detail: detail)
         {
             Title = AssetName(asset),
-            Summary = changeText
+            Summary = changeText,
+            SummaryColor = WidgetVisuals.SignedChangeColor(change),
+            CardFooter = $"24h range: {FormatPrice(low)}–{FormatPrice(high)} USDT",
+            TooltipFooter = "Source: Binance Spot"
         };
     }
 
