@@ -1,12 +1,16 @@
 # DeskBars
 
-DeskBars puts the information you check throughout the day in customizable bars on your Windows desktop. Place a bar along a screen edge, float it anywhere, or use a free spot on the taskbar. Each bar can show a compact glance or a more detailed view.
+DeskBars lets you build small, customizable bars for Windows. Choose the widgets, put each bar on the monitor where you need it, and switch between compact and detailed views.
 
-![Detailed and compact DeskBars bars on the Windows desktop](docs/images/desktop-bars.png)
+![Two desktop bars showing system charts, Bogotá traffic, exchange rates and GitHub activity](docs/images/desktop-bars.png)
 
-## How it works
+## What would you put on your desktop?
 
-DeskBars uses WPF for native desktop bars and HTML, CSS, and JavaScript in WebView2 for its dashboard. Widgets implement the `IDeskBarsWidget` contract; the .NET host compiles C# widget files with Roslyn, schedules their reads, and renders the returned values. Widgets run with your Windows account permissions, so load only code you trust.
+| If you want to… | Try this combination |
+| --- | --- |
+| Decide when to leave home in Bogotá | TransMilenio for your route and stop, traffic delays and weather |
+| Follow a project across time zones | The latest GitHub commit, an RSS feed and clocks for your teammates’ cities |
+| Follow the markets | An exchange rate, a stock quote and a cryptocurrency price |
 
 ## Install
 
@@ -16,7 +20,12 @@ DeskBars uses WPF for native desktop bars and HTML, CSS, and JavaScript in WebVi
 
 ## Set up your first bar
 
-Click **+** beside **Your Bars** to create a bar with CPU and memory, then open **Widgets** to choose what it shows. **Layout** contains its position, monitor, height, compact or detailed presentation, separators, background, and border. A floating bar can be placed over unused taskbar space with **Allow over taskbar**.
+1. Click **+** beside **Your Bars**. In **Widgets**, search for a widget and turn it on. Use **Reorder on bar** to move it.
+2. Open **Widget library** to enable a missing widget or change its settings with the gear. For example, set your feed URL and title under **RSS**.
+3. For a commute bar, open **Widgets → Mobility → TransMilenio → Add route**. Choose a route, then a stop it serves. Hover over the result to check whether it uses live data or the published schedule.
+4. In **Layout**, float the bar or dock it to the left or right of a monitor. To use an empty stretch of the taskbar, choose **Floating** and enable **Allow over taskbar**.
+
+**Updating?** Choose **Exit** first. Back up custom files in `Widgets` before replacing the app. Your layout and settings live in `%LOCALAPPDATA%\DeskBars\bars.json`.
 
 Closing the dashboard leaves your bars running. Reopen the dashboard from the DeskBars icon in the Windows notification area, or choose **Exit** to stop the app.
 
@@ -24,11 +33,13 @@ Closing the dashboard leaves your bars running. Reopen the dashboard from the De
 
 ## Why I built it
 
-The small icons next to the Windows clock left little room for readable values and charts. I wanted that information in a bar I could place myself. My daughter's commute by TransMilenio gave me a reason to go further. A small bar that checks Bogotá traffic every five minutes could save her a trip to another page.
+I missed being able to make my own Windows toolbars. I had room to spare on the left of my taskbar and plenty of ideas for what to put there. My daughter takes TransMilenio to work in Bogotá, so one question stuck with me. How long until the next bus reaches her stop? Today, that's something a DeskBars widget can show.
 
 ## Build your own widget
 
-Save a C# file that implements `IDeskBarsWidget` in the `Widgets` folder and DeskBars loads it while running. Widgets run with your Windows account permissions, so only load code you trust. The [developer guide](docs/development.md) explains the contract, configuration, validation, and runtime.
+Have a report you check just for one number? [Display a local JSON file](docs/development.md#show-a-number-from-an-existing-report) or [write a C# widget](docs/development.md#create-a-widget) that queries your data source. DeskBars loads the file while running and handles settings, refreshes and display.
+
+The [developer guide](docs/development.md) includes a [brief you can give a coding agent](docs/development.md#work-with-a-coding-agent). Review any code before loading it. Widgets run with your Windows permissions.
 
 ## Contributions
 
@@ -36,4 +47,4 @@ Fork the repository and open a pull request for changes. The project owner revie
 
 ## License
 
-DeskBars is licensed under the [Apache License 2.0](LICENSE), the same license as Plan Tracker.
+DeskBars is licensed under the [Apache License 2.0](LICENSE).
