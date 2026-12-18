@@ -10,7 +10,7 @@
     <ApplicationIcon>assets/DeskBars.ico</ApplicationIcon>
     <AssemblyName>DesktopBars</AssemblyName>
     <Product>DeskBars</Product>
-    <Version>0.5.1</Version>
+    <Version>0.5.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="WidgetSdk/**/*.cs;Widgets/**/*.cs;dist/Widgets/**/*.cs" />

@@ -14,12 +14,14 @@ public partial class MainWindow : Window
     private readonly Dictionary<BarDefinition, BarWindow> windows = [];
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer loadingTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer taskbarTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(75) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly WidgetCatalog widgets = new();
     private BarDefinition? selected;
     private int nextId;
     private string? notice;
     private PanelTrayIcon? trayIcon;
+    private TaskbarEvents? taskbarEvents;
     private bool exiting;
     private bool displayRefreshPending;
     private bool catalogReady;
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
         Loaded += Start;
         timer.Tick += (_, _) => RefreshReadings();
         loadingTimer.Tick += (_, _) => RefreshLoadingIndicators();
+        taskbarTimer.Tick += (_, _) => RestoreTaskbarOverlays();
     }
 
     /// <summary>Configures the Windows caption and registers the app's notification icon.</summary>
@@ -143,10 +146,30 @@ public partial class MainWindow : Window
         var window = new BarWindow(bar, widgets, SelectBar, FocusSettings, PositionSaved, ShowDockError, ScheduleSave);
         window.SetCatalogLoading(!catalogReady);
         windows.Add(bar, window);
+        window.Closed += (_, _) => RestoreClosedBar(bar, window);
         if (animate) window.AnimateEntrance();
         window.Show();
+        if (windows.Count == 1)
+        {
+            taskbarEvents = new TaskbarEvents(RestoreTaskbarOverlays);
+            taskbarTimer.Start();
+        }
         window.Display();
         bar.LastAutomaticHeight = window.GetAutomaticHeight();
+    }
+
+    /// <summary>Recreates a loaded bar if Explorer destroyed its native owner window.</summary>
+    private void RestoreClosedBar(BarDefinition bar, BarWindow closed)
+    {
+        if (exiting || !windows.TryGetValue(bar, out var current) || current != closed) return;
+        windows.Remove(bar);
+        if (windows.Count == 0) StopTaskbarMonitoring();
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (exiting || !bar.IsLoaded || !bars.Contains(bar)) return;
+            CreateBarWindow(bar);
+            ArrangeBars();
+        }));
     }
 
     /// <summary>Creates a floating bar with the default assignments and selects it.</summary>
@@ -178,6 +201,7 @@ public partial class MainWindow : Window
         if (!windows.TryGetValue(bar, out var window)) return;
         bar.LastAutomaticHeight = window.GetAutomaticHeight();
         windows.Remove(bar);
+        if (windows.Count == 0) StopTaskbarMonitoring();
         if (animate) window.AnimateExit();
         else window.Close();
     }
@@ -206,12 +230,23 @@ public partial class MainWindow : Window
         if (widgets.Poll(visible,
             notification => trayIcon?.Notify(notification.Title, notification.Message)))
             ScheduleSave();
-        foreach (var window in windows.Values)
-        {
-            window.Display();
-            window.KeepAboveTaskbar();
-        }
+        foreach (var window in windows.Values) window.Display();
         if (widgets.HasPendingFirstReads && !loadingTimer.IsEnabled) loadingTimer.Start();
+    }
+
+    /// <summary>Repairs taskbar z-order independently of widget polling.</summary>
+    private void RestoreTaskbarOverlays()
+    {
+        if (exiting) return;
+        foreach (var window in windows.Values) window.KeepAboveTaskbar();
+    }
+
+    /// <summary>Releases the desktop event hooks when there are no bars to maintain.</summary>
+    private void StopTaskbarMonitoring()
+    {
+        taskbarTimer.Stop();
+        taskbarEvents?.Dispose();
+        taskbarEvents = null;
     }
 
     /// <summary>Updates the loading visuals without changing widget polling intervals.</summary>
@@ -422,10 +457,12 @@ public partial class MainWindow : Window
     /// <summary>Stops background work and releases the dashboard, bar windows, and widget catalog.</summary>
     protected override void OnClosed(EventArgs e)
     {
+        exiting = true;
         editor.Dispose();
         trayIcon?.Dispose();
         timer.Stop();
         loadingTimer.Stop();
+        StopTaskbarMonitoring();
         saveTimer.Stop();
         SaveBars();
         foreach (var window in windows.Values) window.Close();

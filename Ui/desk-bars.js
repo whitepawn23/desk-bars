@@ -6,6 +6,7 @@ const barList = document.querySelector("#bar-list-rows");
 const barHighlight = createBarListHighlight(document.querySelector("#bar-list"), barList,
   document.querySelector("#bar-list-highlight"));
 const toast = document.querySelector("#toast");
+const appVersionLabels = document.querySelectorAll("[data-app-version]");
 const appSettings = document.querySelector("#app-settings");
 const startupToggle = document.querySelector("#start-with-windows");
 const startupError = document.querySelector("#startup-error");
@@ -71,7 +72,7 @@ function render() {
   if (focusedBar)
     barList.querySelector('[data-id="' + CSS.escape(focusedBar) + '"]')?.focus({ preventScroll: true });
   renderedDashboard = true;
-  document.querySelector("#app-version").textContent = state.version ? "v" + state.version : "";
+  for (const label of appVersionLabels) label.textContent = state.version ? "v" + state.version : "";
   startupToggle.checked = state.startsWithWindows === true;
   startupToggle.disabled = typeof state.startsWithWindows !== "boolean";
   const focusedWidget = document.activeElement?.dataset.widgetGrip;

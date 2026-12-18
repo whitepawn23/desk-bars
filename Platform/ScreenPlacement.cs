@@ -130,7 +130,7 @@ internal static class ScreenPlacement
         if (!raise && GetWindowRect(window, out var current) && current.Equals(rect)) return;
         // Keep floating panels over the native taskbar when they intentionally overlap it.
         SetWindowPos(window, raise ? new IntPtr(-1) : IntPtr.Zero, rect.Left, rect.Top, rect.Width, rect.Height,
-            raise ? 0x0010u : 0x0014u);
+            raise ? 0x0210u : 0x0214u);
     }
 
     /// <summary>Disables the dashboard's maximize action while preserving ordinary resizing.</summary>
@@ -158,8 +158,7 @@ internal static class ScreenPlacement
         for (var visited = 0; candidate != IntPtr.Zero && candidate != window && visited < 256; visited++)
         {
             if (IsWindowVisible(candidate) && GetWindowRect(candidate, out var rect) && panel.Intersects(rect) &&
-                GetClassName(candidate, className, className.Capacity) != 0 &&
-                className.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
+                IsTaskbar(candidate, className))
                 return true;
 
             candidate = GetWindow(candidate, above);
@@ -167,9 +166,50 @@ internal static class ScreenPlacement
         return false;
     }
 
+    /// <summary>Identifies the Windows taskbar on the primary or a secondary monitor.</summary>
+    internal static bool IsTaskbar(IntPtr window) => IsTaskbar(window, new StringBuilder(64));
+
+    /// <summary>Finds the native taskbar with the largest overlap with the proposed bar bounds.</summary>
+    internal static IntPtr FindOverlappingTaskbar(Rect panel)
+    {
+        IntPtr best = IntPtr.Zero;
+        long largestOverlap = 0;
+        foreach (var className in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+        {
+            var taskbar = IntPtr.Zero;
+            while ((taskbar = FindWindowEx(IntPtr.Zero, taskbar, className, null)) != IntPtr.Zero)
+            {
+                if (!IsWindowVisible(taskbar) || !GetWindowRect(taskbar, out var rect) || !panel.Intersects(rect))
+                    continue;
+                var overlap = (long)(Math.Min(panel.Right, rect.Right) - Math.Max(panel.Left, rect.Left)) *
+                    (Math.Min(panel.Bottom, rect.Bottom) - Math.Max(panel.Top, rect.Top));
+                if (overlap <= largestOverlap) continue;
+                largestOverlap = overlap;
+                best = taskbar;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Reads the native owner of a top-level window.</summary>
+    internal static IntPtr WindowOwner(IntPtr window) => GetWindow(window, 4); // GW_OWNER
+
+    /// <summary>Changes the owner of a top-level window and verifies Windows accepted it.</summary>
+    internal static bool SetWindowOwner(IntPtr window, IntPtr owner)
+    {
+        // GWLP_HWNDPARENT refers to the owner for a top-level window.
+        SetWindowLongPtr(window, -8, owner);
+        return WindowOwner(window) == owner;
+    }
+
+    /// <summary>Matches a shell taskbar class using the supplied scratch buffer.</summary>
+    private static bool IsTaskbar(IntPtr window, StringBuilder className) =>
+        GetClassName(window, className, className.Capacity) != 0 &&
+        className.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+
     /// <summary>Raises a bar in z-order without activating it.</summary>
     internal static void Raise(IntPtr window, bool topmost) =>
-        SetWindowPos(window, topmost ? new IntPtr(-1) : IntPtr.Zero, 0, 0, 0, 0, 0x0013);
+        SetWindowPos(window, topmost ? new IntPtr(-1) : IntPtr.Zero, 0, 0, 0, 0, 0x0213);
 
     /// <summary>Creates the shell registration payload for the supplied bar window.</summary>
     private static AppBarData AppBar(IntPtr window) => new()
@@ -293,6 +333,12 @@ internal static class ScreenPlacement
     /// <summary>Finds the related native window identified by the requested relation.</summary>
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr window, uint command);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string? windowName);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
 
     /// <summary>Checks the native visibility state of a window.</summary>
     [DllImport("user32.dll")]

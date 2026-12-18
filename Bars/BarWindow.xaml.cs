@@ -34,6 +34,9 @@ public partial class BarWindow : Window
     private bool positionPending;
     private bool dragging;
     private bool vertical;
+    private bool overlapsTaskbarArea;
+    private IntPtr taskbarOwner;
+    private IntPtr originalOwner;
     private bool catalogLoading;
     private WidgetActionPopup? actionPopup;
 
@@ -370,6 +373,13 @@ public partial class BarWindow : Window
         base.OnClosed(e);
     }
 
+    /// <summary>Detaches the shell taskbar before this window closes.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel) UpdateTaskbarOwner(IntPtr.Zero);
+    }
+
     /// <summary>Coalesces placement requests until the strip has measured its current content.</summary>
     internal void RequestPosition()
     {
@@ -400,6 +410,7 @@ public partial class BarWindow : Window
         var targetHeight = ScreenPlacement.Pixels(handle, needed.Height);
         if (vertical)
         {
+            UpdateTaskbarOwner(IntPtr.Zero);
             var display = dockDisplay;
             var right = bar.Placement == BarPlacement.RightEdge;
             if (registered && (reservedDisplayId != display?.Id || reservedOnRight != right))
@@ -468,13 +479,37 @@ public partial class BarWindow : Window
         var y = Math.Clamp(vertical ? bounds.Work.Top + margin : floating ? bar.Y ?? bottom - offset : bottom,
             limits.Top, limits.Bottom - height);
         var panel = new ScreenPlacement.Rect(x, y, x + width, y + height);
-        ScreenPlacement.Move(handle, panel, overlay && !bounds.Work.Contains(panel));
+        overlapsTaskbarArea = overlay && IsInTaskbarArea(bounds, panel);
+        UpdateTaskbarOwner(overlapsTaskbarArea && bar.Locked
+            ? ScreenPlacement.FindOverlappingTaskbar(panel) : IntPtr.Zero);
+        ScreenPlacement.Move(handle, panel, overlapsTaskbarArea);
+    }
+
+    /// <summary>Keeps a locked overlay above its taskbar through the native owner relationship.</summary>
+    private void UpdateTaskbarOwner(IntPtr owner)
+    {
+        if (handle == IntPtr.Zero || owner == taskbarOwner) return;
+        if (taskbarOwner == IntPtr.Zero) originalOwner = ScreenPlacement.WindowOwner(handle);
+        if (ScreenPlacement.SetWindowOwner(handle, owner == IntPtr.Zero ? originalOwner : owner))
+            taskbarOwner = owner;
+    }
+
+    /// <summary>Identifies panels Explorer can cover, including at an auto-hidden taskbar edge.</summary>
+    private static bool IsInTaskbarArea(ScreenPlacement.MonitorBounds bounds, ScreenPlacement.Rect panel)
+    {
+        if (!bounds.Work.Contains(panel)) return true;
+        if (!bounds.Work.Equals(bounds.Screen)) return false;
+
+        // An auto-hidden taskbar can leave the full monitor available until the pointer reaches its edge.
+        return panel.Left == bounds.Screen.Left || panel.Right == bounds.Screen.Right ||
+            panel.Top == bounds.Screen.Top || panel.Bottom == bounds.Screen.Bottom;
     }
 
     /// <summary>Restores the requested topmost placement when Explorer covers the bar.</summary>
     internal void KeepAboveTaskbar()
     {
-        if (handle != IntPtr.Zero && IsVisible && !vertical && bar.AllowTaskbarOverlay && !dragging &&
+        if (overlapsTaskbarArea && handle != IntPtr.Zero && IsVisible && Topmost &&
+            bar.Placement == BarPlacement.Floating && bar.AllowTaskbarOverlay && !dragging &&
             ScreenPlacement.IsCoveredByTaskbar(handle))
             ScreenPlacement.Raise(handle, topmost: true);
     }
@@ -521,6 +556,7 @@ public partial class BarWindow : Window
     {
         if (message == ScreenPlacement.ExplorerRestarted)
         {
+            UpdateTaskbarOwner(IntPtr.Zero);
             registered = false;
             reservation = null;
             RequestPosition();
