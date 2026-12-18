@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'">
+  <title>DeskBars</title>
+  <link rel="icon" href="DeskBarsMark.png">
+  <link rel="stylesheet" href="desk-bars.css">
+  <script src="widget-controls.js" defer></script>
+  <script src="dashboard-dialogs.js" defer></script>
+  <script src="color-picker.js" defer></script>
+  <script src="bar-clocks.js" defer></script>
+  <script src="bar-routes.js" defer></script>
+  <script src="dashboard-motion.js" defer></script>
+  <script src="desk-bars.js" defer></script>
+  <script src="dashboard-tooltip.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Workspace navigation">
+    <div class="brand"><img src="DeskBarsMark.png" alt=""><span>DeskBars</span></div>
+    <button id="library" class="nav-link" data-action="library"><span class="grid-icon" aria-hidden="true"></span>Widget library</button>
+    <div class="section-heading">
+      <h2>Your Bars</h2>
+      <button type="button" class="icon-button" data-action="addBar" data-tooltip="Add bar" aria-label="Add bar"><span class="plus-icon" aria-hidden="true"></span></button>
+    </div>
+    <nav id="bar-list" class="bar-list" aria-label="Your bars">
+      <div class="bar-list-track">
+        <div id="bar-list-highlight" class="bar-list-highlight" aria-hidden="true" hidden><span></span></div>
+        <div id="bar-list-rows" class="bar-list-rows"></div>
+      </div>
+    </nav>
+    <footer class="sidebar-footer">
+      <button class="nav-link exit-link" type="button" data-action="quit">Exit</button>
+      <span id="app-version" class="app-version"></span>
+    </footer>
+  </aside>
+  <main id="workspace" class="workspace"><p class="quiet">Opening DeskBars…</p></main>
+  <div id="dashboard-tooltip" class="dashboard-tooltip" role="tooltip" popover="manual"></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="color-picker" class="widget-dialog color-picker" aria-labelledby="color-picker-heading">
+    <form novalidate>
+      <h2 id="color-picker-heading">Color</h2>
+      <div class="color-picker-plane" data-color-plane tabindex="0" role="group" aria-label="Saturation and brightness. Use the arrow keys to adjust.">
+        <span class="color-picker-handle" aria-hidden="true"></span>
+      </div>
+      <input class="color-picker-hue" type="range" min="0" max="359" value="0" aria-label="Hue">
+      <div class="swatches color-picker-swatches" role="group" aria-label="Color presets"></div>
+      <label class="field-label" for="color-picker-hex">Hex</label>
+      <div class="color-picker-hex-row">
+        <span class="color-picker-preview" aria-hidden="true"></span>
+        <input class="field widget-text-field" id="color-picker-hex" type="text" aria-describedby="color-picker-error" spellcheck="false" autocomplete="off">
+      </div>
+      <small id="color-picker-error" class="widget-config-error" role="status"></small>
+      <div class="actions">
+        <button class="button ghost" type="button" data-color-cancel>Cancel</button>
+        <button class="button primary" type="submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="clock-zone-picker" class="clock-zone-picker" role="dialog" aria-label="Choose a time zone" popover="manual">
+    <input class="field widget-text-field" type="search" aria-label="Search time zones" placeholder="Search cities or time zones…" autocomplete="off">
+    <div role="group" aria-label="Time zones" class="clock-zone-options"></div>
+    <p class="quiet" data-clock-empty hidden>No matching time zones.</p>
+  </div>
+  <dialog id="remove-bar" class="widget-dialog remove-bar-dialog" role="alertdialog" aria-labelledby="remove-bar-heading" aria-describedby="remove-bar-description">
+    <h2 id="remove-bar-heading">Remove bar?</h2>
+    <p id="remove-bar-description">Remove <strong id="remove-bar-name"></strong> and its saved layout and widget assignments?</p>
+    <div class="actions">
+      <button type="button" class="button ghost" data-action="cancelRemoveBar" autofocus>Cancel</button>
+      <button type="button" class="button danger-solid" data-action="confirmRemoveBar">Remove bar</button>
+    </div>
+  </dialog>
+  <dialog id="new-widget" class="widget-dialog" aria-labelledby="new-widget-heading" aria-describedby="new-widget-description">
+    <form id="widget-form">
+      <h2 id="new-widget-heading">New widget</h2>
+      <p id="new-widget-description">Creates an editable C# file in the Widgets folder.</p>
+      <label class="field-label" for="widget-name">Name</label>
+      <input class="field widget-text-field" id="widget-name" name="name" type="text" maxlength="50" placeholder="My widget" required>
+      <label class="field-label widget-category-label" for="widget-category">Category <span class="quiet">(optional)</span></label>
+      <input class="field widget-text-field" id="widget-category" name="category" type="text" maxlength="50" placeholder="Other">
+      <div class="actions">
+        <button type="button" data-action="cancelWidget" class="button ghost">Cancel</button>
+        <button type="submit" class="button primary">Create widget</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="configure-widget" class="widget-dialog" aria-labelledby="configure-widget-heading">
+    <form id="configure-widget-form" novalidate>
+      <h2 id="configure-widget-heading"></h2>
+      <small class="widget-config-error" data-config-error="" role="alert"></small>
+      <div class="widget-config-fields"></div>
+      <div class="actions">
+        <button type="button" data-action="cancelConfig" class="button ghost">Cancel</button>
+        <button type="submit" class="button primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

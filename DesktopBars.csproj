@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/DeskBars.ico</ApplicationIcon>
+    <AssemblyName>DesktopBars</AssemblyName>
+    <Product>DeskBars</Product>
+    <Version>0.5.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="WidgetSdk/**/*.cs;Widgets/**/*.cs;dist/Widgets/**/*.cs" />
+    <ProjectReference Include="WidgetSdk/DesktopBars.WidgetSdk.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <Resource Include="Assets/DeskBars.ico" />
+    <Content Include="Ui/**/*;Widgets/*.cs;Widgets/Shared/*.cs;Widgets/*.png" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="Assets/DeskBarsMark.png" Link="Ui/DeskBarsMark.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="CollectWidgetReferences" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <WidgetCompileReference Include="@(ReferencePath)" Condition="'%(ReferencePath.FrameworkReferenceName)' == 'Microsoft.NETCore.App' Or '%(ReferencePath.Filename)' == 'DesktopBars.WidgetSdk'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyWidgetReferences" AfterTargets="Build" DependsOnTargets="CollectWidgetReferences">
+    <Copy SourceFiles="@(WidgetCompileReference)" DestinationFolder="$(TargetDir)WidgetCompiler" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishWidgetReferences" AfterTargets="ComputeFilesToPublish" DependsOnTargets="CollectWidgetReferences">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(WidgetCompileReference)">
+        <RelativePath>WidgetCompiler/%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

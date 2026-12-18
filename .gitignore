@@ -1,0 +1,9 @@
+# Build and publish output
+[Bb]in/
+[Oo]bj/
+/dist/
+
+# Local IDE state
+.vs/
+*.user
+*.suo

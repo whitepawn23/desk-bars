@@ -1,0 +1,58 @@
+using System.IO;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace DesktopBars;
+
+/// <summary>Creates the source file requested by the New widget command.</summary>
+internal static class WidgetSourceFactory
+{
+    /// <summary>Validates the supplied metadata and writes a compilable implementation with a stable local ID.</summary>
+    internal static (string? Path, string Message) Create(string folder, string? name, string? category)
+    {
+        name = name?.Trim();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 50)
+            return (null, "Enter a widget name of up to 50 characters.");
+
+        category = category?.Trim();
+        if (category is { Length: > 50 })
+            return (null, "Enter a category of up to 50 characters.");
+
+        var stem = string.Concat(name.Select(character => char.IsAsciiLetterOrDigit(character) ? character : '-')).Trim('-');
+        if (stem.Length == 0) stem = "Widget";
+        var id = "local." + stem.ToLowerInvariant() + "-" + Guid.NewGuid().ToString("N")[..8];
+        var source = $$"""
+            using System.Threading;
+            using System.Threading.Tasks;
+            using DesktopBars.WidgetSdk;
+
+            /// <summary>Provides a locally defined widget.</summary>
+            public sealed class Widget : IDeskBarsWidget
+            {
+                /// <inheritdoc/>
+                public string Id => {{SymbolDisplay.FormatLiteral(id, quote: true)}};
+                /// <inheritdoc/>
+                public string Name => {{SymbolDisplay.FormatLiteral(name, quote: true)}};
+                /// <inheritdoc/>
+                public string Category => {{SymbolDisplay.FormatLiteral(string.IsNullOrEmpty(category) ? "Other" : category, quote: true)}};
+
+                /// <inheritdoc/>
+                public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken) =>
+                    ValueTask.FromResult(new WidgetReading("—"));
+            }
+            """;
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, id + ".cs");
+            using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            using var writer = new StreamWriter(stream);
+            writer.WriteLine(source);
+            return (path, $"Created {Path.GetFileName(path)}.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, "Could not create the widget source file.");
+        }
+    }
+}
