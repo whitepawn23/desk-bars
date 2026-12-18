@@ -6,6 +6,12 @@ const barList = document.querySelector("#bar-list-rows");
 const barHighlight = createBarListHighlight(document.querySelector("#bar-list"), barList,
   document.querySelector("#bar-list-highlight"));
 const toast = document.querySelector("#toast");
+const appSettings = document.querySelector("#app-settings");
+const startupToggle = document.querySelector("#start-with-windows");
+const startupError = document.querySelector("#startup-error");
+startupToggle.addEventListener("change", () => {
+  send("setWindowsStartup", { value: startupToggle.checked });
+});
 const placements = [[0, "Left edge"], [4, "Right edge"], [3, "Floating"]];
 const placementLabels = new Map(placements);
 let state;
@@ -66,6 +72,8 @@ function render() {
     barList.querySelector('[data-id="' + CSS.escape(focusedBar) + '"]')?.focus({ preventScroll: true });
   renderedDashboard = true;
   document.querySelector("#app-version").textContent = state.version ? "v" + state.version : "";
+  startupToggle.checked = state.startsWithWindows === true;
+  startupToggle.disabled = typeof state.startsWithWindows !== "boolean";
   const focusedWidget = document.activeElement?.dataset.widgetGrip;
   const focusedLayout = document.activeElement?.matches("[data-layout-trigger], #bar-height, #reset-bar-height")
     ? document.activeElement.id : null;
@@ -573,6 +581,10 @@ const dashboardActions = {
   widgetOrder: toggleWidgetOrder,
   openFolder: () => send("openFolder"),
   editWidget: button => send("editWidget", { widgetId: button.dataset.widget }),
+  openAppSettings: () => {
+    startupError.hidden = true;
+    appSettings.showModal();
+  },
   quit: () => send("quit"),
   startWidget: dashboardDialogs.startWidget,
   cancelWidget: dashboardDialogs.cancelWidget,
@@ -797,6 +809,11 @@ workspace.addEventListener("keydown", event => {
   moveWidget(source, after ? source.nextElementSibling : source.previousElementSibling, after);
 });
 bridge?.addEventListener("message", event => {
+  if (event.data.type === "windowsStartupResult") {
+    startupError.textContent = event.data.error ?? "";
+    startupError.hidden = !event.data.error;
+    return;
+  }
   if (event.data.type === "widgetChoices") {
     dashboardDialogs.showChoiceResult(event.data);
     return;

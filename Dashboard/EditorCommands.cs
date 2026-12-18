@@ -79,6 +79,9 @@ public partial class MainWindow
                 SetBarProperty(bar, String(command, "property"), value);
                 if (command.TryGetProperty("live", out var live) && live.ValueKind == JsonValueKind.True) return;
                 break;
+            case "setWindowsStartup" when IsBoolean(value):
+                editor.Post(new { type = "windowsStartupResult", error = WindowsStartup.SetRegistered(value.GetBoolean()) });
+                break;
             case "quit": ExitDeskBars(); return;
             default: return;
         }
@@ -241,6 +244,7 @@ public partial class MainWindow
         editor.Post(new
         {
             version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3),
+            startsWithWindows = WindowsStartup.IsRegistered(),
             selectedId = selected?.Id,
             monitors = ScreenPlacement.Displays.Select(display => new
             {

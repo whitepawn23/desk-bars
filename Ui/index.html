@@ -18,7 +18,16 @@
 </head>
 <body>
   <aside class="sidebar" aria-label="Workspace navigation">
-    <div class="brand"><img src="DeskBarsMark.png" alt=""><span>DeskBars</span></div>
+    <div class="brand">
+      <img src="DeskBarsMark.png" alt=""><span>DeskBars</span>
+      <button class="icon-button app-settings-button" type="button" data-action="openAppSettings"
+        data-tooltip="DeskBars settings" aria-label="DeskBars settings" aria-haspopup="dialog" aria-controls="app-settings">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+          <path d="M10 3h4l.6 2.6 1.8 1 2.6-.7 2 3.4-2 1.8v2l2 1.8-2 3.4-2.6-.7-1.8 1L14 21h-4l-.6-2.6-1.8-1-2.6.7-2-3.4 2-1.8v-2L3 9.1l2-3.4 2.6.7 1.8-1L10 3Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
     <button id="library" class="nav-link" data-action="library"><span class="grid-icon" aria-hidden="true"></span>Widget library</button>
     <div class="section-heading">
       <h2>Your Bars</h2>
@@ -32,12 +41,29 @@
     </nav>
     <footer class="sidebar-footer">
       <button class="nav-link exit-link" type="button" data-action="quit">Exit</button>
-      <span id="app-version" class="app-version"></span>
     </footer>
   </aside>
   <main id="workspace" class="workspace"><p class="quiet">Opening DeskBars…</p></main>
   <div id="dashboard-tooltip" class="dashboard-tooltip" role="tooltip" popover="manual"></div>
   <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="app-settings" class="widget-dialog app-settings-dialog" aria-labelledby="app-settings-heading" aria-describedby="app-description">
+    <div class="app-about">
+      <img src="DeskBarsMark.png" alt="">
+      <div><h2 id="app-settings-heading">DeskBars</h2><span id="app-version" class="app-version"></span></div>
+    </div>
+    <p id="app-description">Build desktop bars with widgets for the information you want to keep in view.</p>
+    <div class="app-startup">
+      <label class="toggle startup-toggle">
+        <input id="start-with-windows" type="checkbox" role="switch" aria-describedby="startup-description" disabled>
+        <span>Start with Windows</span>
+      </label>
+      <p id="startup-description">Restore your bars when you sign in.</p>
+      <p id="startup-error" role="status" hidden></p>
+    </div>
+    <form method="dialog" class="actions">
+      <button class="button secondary" type="submit" autofocus>Close</button>
+    </form>
+  </dialog>
   <dialog id="color-picker" class="widget-dialog color-picker" aria-labelledby="color-picker-heading">
     <form novalidate>
       <h2 id="color-picker-heading">Color</h2>

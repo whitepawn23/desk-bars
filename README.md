@@ -19,7 +19,9 @@ DeskBars adds customizable bars to your Windows desktop. Use a bar to see when y
 
 Closing the dashboard leaves your bars running. Reopen the dashboard from the DeskBars icon in the Windows notification area, or choose **Exit** to stop the app.
 
-![The Widgets tab with the Scale, Width and Content alignment controls visible](docs/images/dashboard.png)
+To launch DeskBars when you sign in, open the settings gear next to the DeskBars logo and turn on **Start with Windows**. This is off by default. At sign-in, DeskBars restores your bars and keeps the dashboard in the notification area.
+
+![DeskBars settings showing the app version and the Start with Windows switch](docs/images/settings.jpg)
 
 ## Why I built it
 

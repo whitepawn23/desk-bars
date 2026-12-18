@@ -55,6 +55,9 @@ public partial class MainWindow : Window
     private async void Start(object sender, RoutedEventArgs e)
     {
         Loaded -= Start;
+        if (Environment.GetCommandLineArgs().Contains(WindowsStartup.Argument) &&
+            trayIcon?.EnsureVisible() == true)
+            Hide();
         ScreenPlacement.RefreshDisplays();
         var settings = settingsStore.Load();
         var clocksImported = ImportClockAssignments(settings);
