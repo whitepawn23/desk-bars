@@ -1,0 +1,61 @@
+codigo,calendario,obligacion,periodo,fecha,ultimo_digito,seccion
+05001,ICA,Autorretención bimestral,Ene–feb 2026,2026-03-18,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Mar–abr 2026,2026-05-20,*,Autorretenciones
+05001,ICA,Autorretención bimestral,May–jun 2026,2026-07-22,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Jul–ago 2026,2026-09-23,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Sep–oct 2026,2026-11-18,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Nov–dic 2026,2026-12-21,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Ene–feb 2027,2027-03-18,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Mar–abr 2027,2027-05-20,*,Autorretenciones
+05001,ICA,Autorretención bimestral,May–jun 2027,2027-07-22,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Jul–ago 2027,2027-09-23,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Sep–oct 2027,2027-11-24,*,Autorretenciones
+05001,ICA,Autorretención bimestral,Nov–dic 2027,2027-12-22,*,Autorretenciones
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-17,0,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-20,9,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-21,8,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-22,7,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-23,6,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-24,5,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-27,4,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-28,3,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-29,2,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2025,2026-04-30,1,ICA
+05001,ICA,Declaración anual · régimen ordinario,Pago facturado si aplica · año gravable 2025,2026-06-25,*,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-15,0,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-16,9,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-19,8,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-20,7,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-21,6,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-22,5,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-23,4,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-26,3,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-27,2,ICA
+05001,ICA,Declaración anual · régimen ordinario,Declaración · régimen ordinario 2026,2027-04-28,1,ICA
+05001,ICA,Declaración anual · régimen ordinario,Pago facturado si aplica · año gravable 2026,2027-06-28,*,ICA
+05001,ICA,Declaración anual · régimen ordinario,Pago facturado si aplica · año gravable 2026,2027-08-27,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Ene–feb 2026,2026-02-25,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Mar–abr 2026,2026-04-28,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,May–jun 2026,2026-06-25,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Jul–ago 2026,2026-08-27,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Sep–oct 2026,2026-10-28,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Nov–dic 2026,2026-12-28,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Ene–feb 2027,2027-02-24,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Mar–abr 2027,2027-04-28,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,May–jun 2027,2027-06-28,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Jul–ago 2027,2027-08-27,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Sep–oct 2027,2027-10-27,*,ICA
+05001,ICA,Pago bimestral · régimen simplificado,Nov–dic 2027,2027-12-28,*,ICA
+05001,ICA,ReteICA bimestral,Nov–dic 2025,2026-01-28,*,Retenciones
+05001,ICA,ReteICA bimestral,Ene–feb 2026,2026-03-18,*,Retenciones
+05001,ICA,ReteICA bimestral,Mar–abr 2026,2026-05-20,*,Retenciones
+05001,ICA,ReteICA bimestral,May–jun 2026,2026-07-22,*,Retenciones
+05001,ICA,ReteICA bimestral,Jul–ago 2026,2026-09-23,*,Retenciones
+05001,ICA,ReteICA bimestral,Sep–oct 2026,2026-11-18,*,Retenciones
+05001,ICA,ReteICA bimestral,Nov–dic 2026,2027-01-20,*,Retenciones
+05001,ICA,ReteICA bimestral,Ene–feb 2027,2027-03-18,*,Retenciones
+05001,ICA,ReteICA bimestral,Mar–abr 2027,2027-05-20,*,Retenciones
+05001,ICA,ReteICA bimestral,May–jun 2027,2027-07-22,*,Retenciones
+05001,ICA,ReteICA bimestral,Jul–ago 2027,2027-09-23,*,Retenciones
+05001,ICA,ReteICA bimestral,Sep–oct 2027,2027-11-24,*,Retenciones
+05001,ICA,ReteICA bimestral,Nov–dic 2027,2028-01-25,*,Retenciones

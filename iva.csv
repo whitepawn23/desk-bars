@@ -1,0 +1,374 @@
+codigo,calendario,obligacion,periodo,fecha,ultimo_digito,seccion
+"",IVA,Bimestral,Ene–feb 2026,2026-03-10,1,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-12,1,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-09,1,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-09,1,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-11,1,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-13,1,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-11,2,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-13,2,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-10,2,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-10,2,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-12,2,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-14,2,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-12,3,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-14,3,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-14,3,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-11,3,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-13,3,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-15,3,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-13,4,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-15,4,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-15,4,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-14,4,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-17,4,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-18,4,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-16,5,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-19,5,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-16,5,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-15,5,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-18,5,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-19,5,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-17,6,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-20,6,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-17,6,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-16,6,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-19,6,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-20,6,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-18,7,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-21,7,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-21,7,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-17,7,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-20,7,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-21,7,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-19,8,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-22,8,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-22,8,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-18,8,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-23,8,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-22,8,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-20,9,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-25,9,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-23,9,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-21,9,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-24,9,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-25,9,IVA
+"",IVA,Bimestral,Ene–feb 2026,2026-03-24,0,IVA
+"",IVA,Bimestral,Mar–abr 2026,2026-05-26,0,IVA
+"",IVA,Bimestral,May–jun 2026,2026-07-24,0,IVA
+"",IVA,Bimestral,Jul–ago 2026,2026-09-22,0,IVA
+"",IVA,Bimestral,Sep–oct 2026,2026-11-25,0,IVA
+"",IVA,Bimestral,Nov–dic 2026,2027-01-26,0,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-12,1,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-09,1,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-13,1,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-13,2,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-10,2,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-14,2,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-14,3,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-11,3,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-15,3,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-15,4,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-14,4,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-18,4,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-19,5,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-15,5,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-19,5,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-20,6,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-16,6,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-20,6,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-21,7,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-17,7,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-21,7,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-22,8,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-18,8,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-22,8,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-25,9,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-21,9,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-25,9,IVA
+"",IVA,Cuatrimestral,Ene–abr 2026,2026-05-26,0,IVA
+"",IVA,Cuatrimestral,May–ago 2026,2026-09-22,0,IVA
+"",IVA,Cuatrimestral,Sep–dic 2026,2027-01-26,0,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-13,1,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-14,2,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-15,3,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-16,4,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-19,5,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-20,6,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-21,7,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-22,8,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-23,9,IVA
+"",IVA,Bimestral,Nov–dic 2025,2026-01-26,0,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-09,1,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-10,2,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-11,3,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-12,4,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-15,5,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-16,6,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-17,7,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-18,8,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-19,9,IVA
+"",IVA,Bimestral,Ene–feb 2027,2027-03-23,0,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-12,1,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-13,2,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-14,3,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-17,4,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-18,5,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-19,6,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-20,7,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-21,8,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-24,9,IVA
+"",IVA,Bimestral,Mar–abr 2027,2027-05-25,0,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-13,1,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-14,2,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-15,3,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-16,4,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-19,5,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-21,6,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-22,7,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-23,8,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-26,9,IVA
+"",IVA,Bimestral,May–jun 2027,2027-07-27,0,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-09,1,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-10,2,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-13,3,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-14,4,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-15,5,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-16,6,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-17,7,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-20,8,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-21,9,IVA
+"",IVA,Bimestral,Jul–ago 2027,2027-09-22,0,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-10,1,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-11,2,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-12,3,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-16,4,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-17,5,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-18,6,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-19,7,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-22,8,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-23,9,IVA
+"",IVA,Bimestral,Sep–oct 2027,2027-11-24,0,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-12,1,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-13,2,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-14,3,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-17,4,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-18,5,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-19,6,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-20,7,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-21,8,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-24,9,IVA
+"",IVA,Bimestral,Nov–dic 2027,2028-01-25,0,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-13,1,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-14,2,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-15,3,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-16,4,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-19,5,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-20,6,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-21,7,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-22,8,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-23,9,IVA
+"",IVA,Cuatrimestral,Sep–dic 2025,2026-01-26,0,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-12,1,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-13,2,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-14,3,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-17,4,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-18,5,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-19,6,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-20,7,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-21,8,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-24,9,IVA
+"",IVA,Cuatrimestral,Ene–abr 2027,2027-05-25,0,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-09,1,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-10,2,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-13,3,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-14,4,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-15,5,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-16,6,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-17,7,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-20,8,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-21,9,IVA
+"",IVA,Cuatrimestral,May–ago 2027,2027-09-22,0,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-12,1,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-13,2,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-14,3,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-17,4,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-18,5,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-19,6,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-20,7,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-21,8,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-24,9,IVA
+"",IVA,Cuatrimestral,Sep–dic 2027,2028-01-25,0,IVA
+"",IVA,Prestadores de servicios desde el exterior,Nov–dic 2025,2026-01-16,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Ene–feb 2026,2026-03-13,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Mar–abr 2026,2026-05-15,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,May–jun 2026,2026-07-15,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Jul–ago 2026,2026-09-14,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Sep–oct 2026,2026-11-17,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Nov–dic 2026,2027-01-18,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Ene–feb 2027,2027-03-12,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Mar–abr 2027,2027-05-17,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,May–jun 2027,2027-07-16,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Jul–ago 2027,2027-09-14,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Sep–oct 2027,2027-11-16,*,IVA
+"",IVA,Prestadores de servicios desde el exterior,Nov–dic 2027,2028-01-17,*,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-16,1,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-16,2,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-17,3,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-17,4,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-18,5,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-18,6,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-19,7,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-19,8,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-20,9,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2025,2026-02-20,0,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-15,1,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-15,2,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-16,3,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-16,4,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-17,5,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-17,6,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-18,7,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-18,8,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-19,9,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2026,2027-02-19,0,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-15,1,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-15,2,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-16,3,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-16,4,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-17,5,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-17,6,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-18,7,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-18,8,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-21,9,IVA
+"",IVA,IVA anual consolidado,Declaración anual consolidada 2027,2028-02-21,0,IVA
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-13,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-14,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-15,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-16,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-19,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-20,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-21,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-23,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2025,2026-01-26,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-12,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-13,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-14,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-15,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-19,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-20,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-21,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-25,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2026,2026-05-26,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-10,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-11,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-12,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-16,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-17,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-18,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-19,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-23,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2026,2026-06-24,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-09,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-10,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-14,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-15,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-16,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-17,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-21,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-23,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2026,2026-07-24,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-09,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-10,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-11,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-14,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-15,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-16,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-17,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-18,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-21,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2026,2026-09-22,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-11,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-12,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-13,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-17,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-18,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-19,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-20,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-23,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-24,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2026,2026-11-25,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-13,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-14,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-15,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-18,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-19,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-20,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-21,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-25,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2026,2027-01-26,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-12,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-13,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-14,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-17,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-18,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-19,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-20,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-21,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-24,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Ene–feb 2027,2027-05-25,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-10,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-11,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-14,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-15,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-16,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-17,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-18,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-21,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-22,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Mar–abr 2027,2027-06-23,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-13,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-14,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-15,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-16,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-19,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-21,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-22,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-23,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-26,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · May–jun 2027,2027-07-27,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-09,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-10,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-13,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-14,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-15,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-16,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-17,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-20,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-21,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Jul–ago 2027,2027-09-22,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-10,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-11,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-12,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-16,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-17,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-18,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-19,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-22,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-23,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Sep–oct 2027,2027-11-24,0,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-12,1,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-13,2,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-14,3,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-17,4,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-18,5,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-19,6,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-20,7,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-21,8,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-24,9,IVA anual consolidado
+"",IVA,Transferencias bimestrales,Transferencia si aplica · Nov–dic 2027,2028-01-25,0,IVA anual consolidado
