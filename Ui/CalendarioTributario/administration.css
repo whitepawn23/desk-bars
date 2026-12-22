@@ -1,0 +1,689 @@
+#tax-settings {
+  width: min(940px, calc(100% - 20px));
+  height: min(790px, calc(100dvh - 20px));
+  overflow: clip;
+  padding: 0;
+}
+#tax-settings::backdrop { background: #10141559; }
+#editor { display: flex; height: 100%; min-height: 0; flex-direction: column; }
+.tax-admin main { display: none; }
+.tax-admin #tax-settings {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  box-shadow: none;
+}
+.tax-admin #tax-settings::backdrop { background: transparent; }
+.admin-heading {
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--surface);
+}
+.admin-heading p { font-size: 12px; margin-bottom: 4px; }
+.admin-heading [data-window-grip] { flex: 1; min-width: 0; }
+:is(.tax-admin, .desktop-calendar) [data-window-grip] { cursor: move; user-select: none; }
+.admin-nav, :root:not(.tax-admin) #admin-company-picker { display: none; }
+.tax-admin .admin-nav { display: flex; }
+#admin-company-picker { width: clamp(140px, 25vw, 230px); }
+.admin-nav { flex: none; margin: 0 20px; }
+.admin-nav button { min-height: 40px; }
+#company-section, #csv-section { margin: 14px 20px; }
+.tax-admin [role='tabpanel']:not([hidden]) { animation: surface-enter 180ms ease-out both; }
+.tax-admin #csv-section:not([hidden]) { animation-fill-mode: backwards; }
+#company-section, .import-layout { display: grid; gap: 12px; }
+#company-section {
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 1.65fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 12px;
+}
+#company-section:not([hidden]) { flex: 1; min-height: 0; }
+#company-data, #municipalities { grid-row: 2; min-height: 0; }
+#company-data { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--focus) transparent; }
+#company-section > section, .import-file-column, .import-preview-column {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+#company-section h3 { font-size: 16px; margin-bottom: 8px; }
+#company-section h3:not(:first-child) { margin-top: 16px; }
+#company-section > section > label { display: block; margin-bottom: 8px; font-weight: 600; }
+#company-section > section > label input { display: block; margin-top: 4px; font-weight: 400; }
+#company-section p, #csv-section p { font-size: 12px; }
+#options, .municipal-calendars { display: grid; gap: 6px; }
+:is(#options, .municipal-calendars) fieldset { min-width: 0; margin: 2px 0 0; padding: 5px 0 0; border: 0; border-top: 1px solid var(--line); }
+:is(#options, .municipal-calendars) legend { padding: 0 6px 0 0; color: var(--subtle); font-weight: 600; }
+.municipal-calendars legend { max-width: 100%; overflow-wrap: anywhere; }
+#options label, .municipal-calendars label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#editor input[type='checkbox'],
+.national-choice-panel.iva-choice-panel .position-option:not(:disabled)::before {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--focus);
+  border-radius: 3px;
+  background: var(--surface);
+  cursor: pointer;
+}
+#editor input[type='checkbox']:checked,
+.national-choice-panel.iva-choice-panel .position-option:not(:disabled)[aria-selected='true']::before {
+  border-color: transparent;
+  background: var(--accent);
+}
+#editor input[type='checkbox']:checked::after,
+.national-choice-panel.iva-choice-panel .position-option:not(:disabled)[aria-selected='true']::after,
+.deadline-action[data-done]::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#alert-settings > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
+#alert-settings .field-label { font-weight: 600; }
+.national-dropdown .position-trigger, .national-dropdown .position-option { padding-block: 4px; }
+.national-dropdown .position-trigger:disabled { opacity: .65; }
+.national-dropdown .config-picker-panel[popover] { margin: 0; inset: auto; }
+.national-choice-panel:popover-open { display: flex; flex-direction: column; overflow: hidden; }
+.national-choice-list { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.national-choice-panel .position-option { padding-inline-end: 30px; }
+.iva-choice-panel .position-option { padding-inline-end: 32px; }
+.national-choice-panel:not(.iva-choice-panel) .position-option[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 12px;
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.national-choice-panel.iva-choice-panel .position-option:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: auto;
+  inset-inline-end: 8px;
+  box-sizing: border-box;
+}
+.iva-choice-panel .position-option:not(:disabled)[aria-selected='false']::before { background: transparent; }
+.national-choice-panel.iva-choice-panel .position-option:not(:disabled)[aria-selected='true']::after {
+  position: absolute;
+  inset-inline-end: 14px;
+  color: var(--ink);
+}
+.national-choice-panel .dependent-choice { padding-inline-start: 20px; }
+.national-choice-panel .position-option:disabled { opacity: .55; }
+.national-choice-panel .dependent-choice:disabled {
+  color: var(--subtle);
+  opacity: 1;
+}
+.national-choice-panel .dependent-choice:disabled::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 9px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7' width='9' height='7' rx='1.5'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 1 1 5 0v2'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: none;
+}
+.national-choice-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.national-choice-footer button { min-height: 30px; padding-inline: 10px; }
+.iva-choice-panel .national-choice-footer button { min-height: 24px; padding: 2px 8px; font-size: .8em; }
+#help { margin-top: 5px; }
+
+#municipalities, .municipal-selected-column {
+  display: flex;
+  flex-direction: column;
+}
+.municipal-columns {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+}
+.municipal-selected-column { min-width: 0; min-height: 0; }
+.municipal-search-label { display: block; margin-bottom: 4px; }
+.csv-guide { margin-block: 5px; }
+#municipal-picker { anchor-name: --municipal-picker; }
+#municipal-popover {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(320px, calc(100vw - 16px));
+  height: fit-content;
+  max-height: min(340px, 52dvh);
+  overflow: hidden;
+}
+#municipal-popover:popover-open { display: flex; flex-direction: column; }
+#municipal-popover .csv-menu-search { flex: none; margin: 0; }
+@supports (position-area: bottom span-right) {
+  #municipal-popover {
+    inset: auto;
+    margin: 5px 0;
+    position-anchor: --municipal-picker;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    justify-self: start;
+  }
+}
+#municipal-results {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#municipal-results:empty { display: none; }
+#municipal-results button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+}
+#municipal-results button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#municipal-results button:focus-visible { outline-offset: -2px; }
+#municipal-results button.municipal-active { background: var(--hover); }
+.municipal-popover-footer {
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 5px 3px 0 8px;
+  border-top: 1px solid var(--line);
+}
+#municipal-more {
+  flex: none;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 83%, var(--base));
+  font-size: .9em;
+  white-space: nowrap;
+}
+#municipal-more:not(:disabled):hover { background: var(--surface); }
+#municipal-more:focus-visible { outline-offset: -2px; }
+#selected-title { margin-bottom: 8px; }
+#selected-municipalities {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+:is(#company-data, #selected-municipalities):focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+.selected-municipality {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 7px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.selected-municipality > :is(.municipal-calendars, .csv-guide) { grid-column: 1 / -1; }
+.selected-municipality > .icon-button { align-self: start; }
+.selected-municipality .csv-guide { justify-self: start; }
+.municipal-summary { min-width: 0; }
+.municipal-heading {
+  --municipal-heading-gap: 10px;
+  --municipal-title-min: 4ch;
+  display: flex;
+  align-items: center;
+  gap: var(--municipal-heading-gap);
+}
+.municipal-heading strong { min-width: min(var(--municipal-title-min), 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.municipal-dates { margin-top: 2px; }
+.municipal-calendars { margin-top: 6px; }
+.municipal-origins {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  max-width: calc(100% - var(--municipal-title-min) - var(--municipal-heading-gap));
+  gap: 7px;
+}
+.municipal-origins .tax-badge { padding-inline: 8px; }
+.municipal-origins .tax-badge::before {
+  box-sizing: border-box;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--subtle);
+  border-radius: 50%;
+  background: transparent;
+}
+.municipal-origins .tax-badge[data-origin='system']::before {
+  border-color: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  background: var(--accent);
+  box-shadow: 0 0 3px .5px color-mix(in srgb, var(--accent) 78%, transparent);
+}
+
+.admin-footer {
+  flex: none;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+#company-actions { anchor-name: --company-actions; }
+#save-company { margin-inline-start: auto; }
+#remove { color: var(--danger-ink); }
+#company-removal {
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: linear-gradient(to bottom, var(--surface) max(60%, calc(100% - 160px)),
+    color-mix(in srgb, var(--surface) 55%, var(--base)));
+}
+#company-removal[open] { animation: surface-enter 200ms ease-out both; }
+#company-removal::backdrop { background: #12191c66; }
+#company-removal header { justify-content: space-between; align-items: flex-start; gap: 12px; }
+#company-removal h2 { font-size: 1.1em; }
+#company-removal p { margin-top: 3px; overflow-wrap: anywhere; }
+#company-removal footer { justify-content: flex-end; flex-wrap: wrap; margin-top: 20px; }
+#error { grid-area: 1 / 1 / auto / -1; margin-bottom: 10px; }
+#error:empty { display: none; }
+
+.import-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#csv-section:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.import-heading { flex: none; }
+.import-heading h3 { font: 500 20px/1.2 var(--display); margin-bottom: 4px; }
+.import-tools { flex-wrap: wrap; justify-content: flex-end; }
+.import-layout { flex: 1; min-height: 0; grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); }
+.import-layout h4 { margin-bottom: 7px; }
+.import-file-column, .import-preview-column { display: flex; min-height: 0; flex-direction: column; }
+.import-picker { flex: none; min-width: 0; }
+.import-preview-column > :not(.csv-example) { flex-shrink: 0; }
+#preview-description { overflow-wrap: anywhere; }
+.csv-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 16px 8px;
+  border: 1px dashed var(--focus);
+  border-radius: 12px;
+  background: radial-gradient(circle, var(--line) .65px, transparent .85px) var(--surface) 0 0 / 9px 9px;
+  text-align: center;
+  cursor: pointer;
+}
+.csv-dropzone:hover { border-color: var(--ink); }
+.csv-dropzone[data-dragging] { box-shadow: inset 0 0 0 2px var(--accent); }
+.csv-dropzone:has(input:focus-visible) { outline: 1px solid var(--focus); outline-offset: 2px; }
+.csv-dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.csv-dropzone u { text-underline-offset: 3px; }
+.csv-file-mark { padding: 4px 7px; border-radius: 6px; background: var(--accent); font: 11px var(--mono); }
+#csv-filename, #csv-status { margin-top: 8px; overflow-wrap: anywhere; }
+#csv-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#csv-status:empty { display: none; }
+#csv-status { flex: none; }
+.admin-toast-region {
+  position: fixed;
+  z-index: 60;
+  inset: auto 16px 20px auto;
+  width: min(360px, calc(100% - 32px));
+  pointer-events: none;
+}
+#tax-settings:has(#company-actions:not([hidden])) .admin-toast-region {
+  bottom: 68px;
+  bottom: calc(anchor(--company-actions top) + 12px);
+}
+#admin-toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--overlay-shadow);
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 180ms ease, transform 280ms cubic-bezier(.2, .8, .2, 1);
+}
+#admin-toast[data-entering] { animation: admin-toast-enter 320ms cubic-bezier(.2, .8, .2, 1); }
+#admin-toast[data-exiting] { opacity: 0; transform: translateY(10px) scale(.985); pointer-events: none; }
+@keyframes admin-toast-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #admin-toast, #admin-toast[data-entering] { animation: none; transition: none; }
+}
+#admin-toast .tax-alert-icon { background: var(--accent); }
+.admin-toast-copy { padding-top: 3px; overflow-wrap: anywhere; }
+.admin-toast-copy p { margin-top: 3px; }
+.admin-toast-copy:has(> strong[hidden]) { align-self: center; padding-top: 0; }
+.admin-toast-copy > strong[hidden] + p { margin-top: 0; }
+#admin-toast-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#admin-toast-close { width: 28px; min-height: 28px; }
+.csv-format-button { min-height: 26px; margin-top: 4px; padding: 2px 8px; }
+#csv-format-help {
+  width: min(420px, calc(100% - 24px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--overlay-shadow);
+}
+#csv-format-help .row { justify-content: space-between; }
+#csv-format-help p + p { margin-top: 5px; }
+.csv-example:has(> table) {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 10px 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.csv-example:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
+#csv-preview-error:empty { display: none; }
+#csv-preview-error > .tax-alert { width: fit-content; max-width: 100%; margin-bottom: 10px; }
+.csv-example table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 12px; font-variant-numeric: tabular-nums; }
+.csv-example caption { text-align: left; padding: 7px; color: var(--subtle); }
+.csv-example th, .csv-example td { padding: 8px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.csv-example th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  color: var(--subtle);
+  font: 10px var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.csv-example td:nth-child(1), .csv-example td:nth-child(5) { white-space: nowrap; font-family: var(--mono); }
+.csv-example tbody tr:hover { background: var(--hover); }
+#csv-pagination, .csv-page-info, #csv-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#csv-pagination { justify-content: space-between; gap: 8px 12px; margin: 0 0 10px; }
+.csv-page-info { gap: 8px; color: var(--subtle); font-size: 12px; }
+#csv-page-size > div { display: flex; align-items: center; gap: 8px; }
+#csv-page-size .position-trigger { min-height: 28px; padding: 4px 9px; gap: 6px; }
+#csv-pages button { min-width: 28px; min-height: 28px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
+#csv-pages button[aria-current='page'] { background: var(--accent); }
+#csv-pages > span { color: var(--subtle); }
+button.column-help-button { width: 19px; min-height: 19px; margin-inline-start: 3px; padding: 0; font: 11px var(--mono); }
+.csv-inventory {
+  --csv-option-radius: 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.csv-inventory-heading { justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.csv-inventory-heading h4 { margin: 0; }
+.csv-menu-search { position: relative; min-width: 0; margin: 4px 0 8px; }
+:is(.csv-menu-search, .deadline-search) input { min-height: 32px; appearance: none; padding-inline-end: 36px; }
+:is(.csv-menu-search, .deadline-search) input::-webkit-search-cancel-button,
+:is(.csv-menu-search, .deadline-search) input::-webkit-search-decoration { appearance: none; }
+:is(#csv-menu-clear, #municipal-clear, #deadline-search-clear) {
+  position: absolute;
+  inset-inline-end: 5px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  color: var(--subtle);
+}
+.csv-inventory > :not(#csv-files) { flex-shrink: 0; }
+#csv-filter-button { width: 28px; min-height: 28px; anchor-name: --csv-filter; }
+#csv-filter-button:active { transform: none; }
+#csv-filter-popover {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(272px, calc(100vw - 16px));
+  height: fit-content;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--overlay-shadow);
+}
+@supports (position-area: bottom span-left) {
+  #csv-filter-popover {
+    inset: auto;
+    margin: 6px 0;
+    position-anchor: --csv-filter;
+    position-area: bottom span-left;
+    justify-self: end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+#csv-filter-popover h5 {
+  margin: 0;
+  padding: 5px 8px;
+  color: var(--subtle);
+  font: 10px/1.5 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#csv-filter-popover label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--csv-option-radius);
+  cursor: pointer;
+}
+#csv-filter-popover label:hover { background: var(--hover); }
+#csv-filter-popover input { margin-top: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #csv-filter-popover:popover-open { animation: surface-enter 180ms ease-out; }
+}
+#csv-files {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.csv-origin-divider {
+  height: 2px;
+  flex: none;
+  margin: 7px 3px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid color-mix(in srgb, var(--surface) 82%, transparent);
+}
+.csv-origin .csv-origin { margin-inline-start: 8px; }
+.csv-origin-label {
+  position: relative;
+  margin: 12px 9px 6px;
+  color: var(--subtle);
+  font: 10px/1.5 var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.csv-origin-toggle {
+  display: flex;
+  justify-content: space-between;
+  width: calc(100% - 18px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  text-align: start;
+}
+.csv-origin-toggle:not(:disabled):hover,
+.csv-origin-toggle:not(:disabled):active { background: transparent; transform: none; }
+.csv-origin-toggle:focus-visible { outline-offset: 3px; }
+.csv-origin-toggle svg { width: 14px; height: 14px; transition: transform 180ms ease-out; }
+.csv-origin-toggle[aria-expanded='false'] svg { transform: rotate(-90deg); }
+.csv-origin p { padding: 2px 9px; }
+#csv-files [role='option'] {
+  position: relative;
+  width: 100%;
+  justify-content: start;
+  min-height: 38px;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--csv-option-radius);
+  background: transparent;
+  font-size: 13px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  transition: background-color 150ms ease-out;
+}
+#csv-files [aria-selected='true'] {
+  background-color: transparent;
+}
+.csv-selection-marker {
+  position: absolute;
+  border-radius: var(--csv-option-radius);
+  background: #fff;
+  transform-origin: top left;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  #csv-files [aria-selected='false']:hover {
+    background: color-mix(in srgb, var(--base) 76%, var(--panel));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .csv-origin-toggle, .csv-origin-toggle svg, #csv-files [role='option'] { transition: none; }
+}
+#csv-files [role='option']:focus-visible { outline-offset: -2px; }
+.csv-file-icon, .csv-user-icon { width: 15px; height: 15px; color: var(--subtle); }
+#csv-files [role='option'] > span { flex: 1; min-width: 0; }
+#csv-files strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 690px) {
+  #company-section, #csv-section { margin-block: 8px; }
+  #company-section { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
+  #company-data { margin-bottom: 8px; }
+  #municipalities { grid-row: 3; }
+  .admin-heading {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-block: 8px;
+  }
+  .admin-heading p { display: none; }
+  .admin-heading h2 { font-size: 18px; }
+  #admin-company-tools { gap: 4px; }
+  #admin-company-picker { width: clamp(86px, 23vw, 152px); }
+  #admin-company-tools > button { min-height: 28px; padding: 2px 6px; }
+  #admin-company-tools .position-trigger { min-height: 30px; padding-inline: 8px; }
+  .admin-nav button { min-height: 34px; }
+  .import-heading { flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .import-heading h3 { font-size: 17px; }
+  .import-tools { justify-content: start; gap: 4px; }
+  .import-tools button { min-height: 28px; font-size: 11px; padding: 3px 7px; }
+  .import-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .import-file-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #csv-status { grid-area: 2 / 1 / auto / -1; margin-top: 0; }
+  #csv-status .tax-alert { padding-block: 6px; }
+  .import-file-column, .import-preview-column { padding: 8px; }
+  .csv-inventory { margin: 0; padding: 5px; }
+  .csv-inventory-heading h4 { font-size: 11px; }
+  .csv-menu-search { margin-block: 2px 4px; }
+  .csv-menu-search input { min-height: 27px; padding-inline-start: 28px; font-size: 11px; }
+  .csv-menu-search .search-field svg { inset-inline-start: 8px; width: 13px; height: 13px; }
+  .csv-origin-label { margin-top: 8px; }
+  #csv-filter-button { width: 24px; min-height: 24px; }
+  #csv-files { contain: size; min-height: 38px; }
+  .csv-dropzone { padding: 5px; gap: 0; font-size: 11px; }
+  .csv-file-mark { display: none; }
+  .csv-format-button { margin-top: 1px; font-size: 11px; }
+  .csv-example:has(> table) { margin: 5px 0; }
+  .csv-example th, .csv-example td { padding-block: 5px; }
+  #csv-preview-error > .tax-alert { padding-block: 6px; margin-bottom: 5px; }
+  #csv-pagination { margin-bottom: 0; }
+  #csv-page-summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 430px) {
+  #municipalities .municipal-columns { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 8px; }
+  .municipal-heading { --municipal-heading-gap: 7px; --municipal-title-min: 3ch; }
+  .municipal-origins {
+    max-width: calc(100% - var(--municipal-title-min) - var(--municipal-heading-gap) + 3px);
+    margin-inline-end: -3px;
+    gap: 4px;
+  }
+  .municipal-origins .tax-badge { gap: 2px; padding-inline: 4px; }
+  #admin-company-tools { flex-wrap: wrap; }
+  .admin-heading, .admin-footer { padding-inline: 10px; }
+  #company-section, #csv-section, .admin-nav { margin-inline: 10px; }
+}

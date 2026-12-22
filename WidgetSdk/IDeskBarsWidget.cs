@@ -16,7 +16,7 @@ public interface IDeskBarsWidget
     IReadOnlyList<string> IconFiles => [];
 
     /// <summary>The description presented in the library and bar editor.</summary>
-    string Description => $"Displays {Name}.";
+    string Description => $"Muestra {Name}.";
     /// <summary>The default plain-text tooltip. A reading may override it, and action widgets can supply updated text when hovered.</summary>
     string Tooltip => Description;
     /// <summary>Whether the host should present configuration for this widget.</summary>
@@ -46,6 +46,10 @@ public interface IDeskBarsWidget
     /// <returns>The value and optional data for the host to render.</returns>
     /// <remarks>The host runs one automatic read at a time per widget instance, on a background thread. Action widgets run through <see cref="ClickAction"/> instead.</remarks>
     ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken);
+
+    /// <summary>True when the widget marks retrieval explicitly so cached rendering does not show a loader.</summary>
+    /// <remarks>Call <see cref="WidgetContext.BeginDataRequest"/> before each real retrieval, including background and periodic work. The host uses timed read detection for widgets that do not opt in.</remarks>
+    bool ReportsDataRequests => false;
 }
 
 /// <summary>Declares a configuration field rendered and validated by the host.</summary>
@@ -97,7 +101,9 @@ public enum WidgetSettingKind
     /// <summary>A list that returns the selected option's string value.</summary>
     Dropdown,
     /// <summary>A URL field that returns an absolute HTTP or HTTPS URI.</summary>
-    Url
+    Url,
+    /// <summary>A local time of day with minute precision.</summary>
+    Time
 }
 
 /// <summary>A choice displayed in a dropdown or discrete slider.</summary>
@@ -107,7 +113,12 @@ public sealed record WidgetSettingOption(string Value, string Label);
 
 /// <summary>Loads a dropdown's choices for the currently selected value of its optional dependency.</summary>
 public sealed record WidgetSettingLookup(string? DependsOn,
-    Func<string?, CancellationToken, Task<IReadOnlyList<WidgetSettingOption>>> LoadAsync);
+    Func<string?, CancellationToken, Task<IReadOnlyList<WidgetSettingOption>>> LoadAsync)
+{
+    /// <summary>Loads choices with the optional data-request scope of their assigned tile.</summary>
+    /// <remarks>The host prefers this delegate when present. A draft has no existing tile, so its loading feedback stays in the editor.</remarks>
+    public Func<WidgetContext, string?, CancellationToken, Task<IReadOnlyList<WidgetSettingOption>>>? LoadWithContextAsync { get; init; }
+}
 
 /// <summary>Supplies selectable zones and a synchronous, local clock reading for each selection.</summary>
 public sealed record WidgetClock(IReadOnlyList<WidgetSettingOption> Zones, Func<DateTimeOffset, string, WidgetReading> Read)
@@ -138,6 +149,13 @@ public readonly record struct WidgetContext(DateTimeOffset LocalTime)
     public IReadOnlyDictionary<string, string>? Settings { get; init; }
     /// <summary>The validated custom settings as strings, decimals, Booleans, local dates and times, or web URIs.</summary>
     public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
+
+    /// <summary>The host-provided scope factory for this reading, action, or lookup.</summary>
+    public Func<IDisposable?>? DataRequestScope { get; init; }
+
+    /// <summary>Signals the start of real data retrieval. Dispose when it settles, including on cancellation or error.</summary>
+    /// <remarks>Use a <c>using</c> scope around the complete operation, including awaited response reads. A context outside the host or an editor draft without an assigned tile can return null.</remarks>
+    public IDisposable? BeginDataRequest() => DataRequestScope?.Invoke();
 
     /// <summary>Reads a validated value of the requested type or returns the specified fallback.</summary>
     /// <typeparam name="T">The field's validated value type.</typeparam>

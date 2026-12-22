@@ -38,7 +38,13 @@
     anchor = target;
     timer = setTimeout(() => {
       if (!target.isConnected || !target.getClientRects().length) { hide(); return; }
-      tooltip.textContent = target.dataset.tooltip;
+      tooltip.replaceChildren();
+      if (target.dataset.tooltipHeading) {
+        const heading = document.createElement("strong");
+        heading.textContent = target.dataset.tooltipHeading;
+        tooltip.append(heading);
+      }
+      tooltip.append(target.dataset.tooltip);
       (target.closest("dialog") ?? document.body).append(tooltip);
       tooltip.showPopover();
       const describedBy = target.getAttribute("aria-describedby");

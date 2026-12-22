@@ -2,6 +2,8 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.NetworkInformation;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DeskBars.Widgets;
 
@@ -9,10 +11,22 @@ namespace DeskBars.Widgets;
 internal sealed class NetworkRateSampler
 {
     private (long Received, long Sent, long Timestamp, string[] Adapters)? previousNetwork;
+    private bool awaitingSample;
 
-    /// <summary>Reads rates in bytes per second. The first sample or a changed adapter set establishes a baseline.</summary>
-    internal (double? Download, double? Upload) Read()
+    /// <summary>Reads rates and supplies a second sample when the adapter baseline changes.</summary>
+    internal async ValueTask<(double? Download, double? Upload)> ReadAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        var rates = Read();
+        // An interface change establishes a new baseline rather than comparing unrelated byte counters.
+        if (!awaitingSample) return rates;
+        await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+        return Read();
+    }
+
+    private (double? Download, double? Upload) Read()
+    {
+        awaitingSample = false;
         try
         {
             var adapters = NetworkInterface.GetAllNetworkInterfaces().Where(adapter =>
@@ -34,7 +48,11 @@ internal sealed class NetworkRateSampler
             previousNetwork = (received, sent, timestamp, ids);
             // Different adapter sets or reset counters do not produce comparable totals.
             if (previous is not { } value || timestamp <= value.Timestamp ||
-                !value.Adapters.SequenceEqual(ids, StringComparer.Ordinal)) return default;
+                !value.Adapters.SequenceEqual(ids, StringComparer.Ordinal))
+            {
+                awaitingSample = true;
+                return default;
+            }
 
             var seconds = Stopwatch.GetElapsedTime(value.Timestamp, timestamp).TotalSeconds;
             return (received >= value.Received ? (received - value.Received) / seconds : null,
@@ -60,11 +78,11 @@ internal sealed class NetworkRateSampler
     /// <summary>Describes the current rate and the average and peak of the retained samples.</summary>
     internal static string DescribeDirection(string direction, double? rate, double[] history)
     {
-        var current = rate is null ? "Waiting for a network sample" : FormatDirectionalRate(rate);
+        var current = rate is null ? "Esperando una medición de red" : FormatDirectionalRate(rate);
         var detail = $"{direction}: {current}";
         if (history.Length == 0) return detail;
 
-        return $"{detail}\nAverage (last {history.Length}): {FormatDirectionalRate(history.Average())}" +
-            $"\nPeak (last {history.Length}): {FormatDirectionalRate(history.Max())}";
+        return $"{detail}\nPromedio (últimas {history.Length} mediciones): {FormatDirectionalRate(history.Average())}" +
+            $"\nPico (últimas {history.Length} mediciones): {FormatDirectionalRate(history.Max())}";
     }
 }

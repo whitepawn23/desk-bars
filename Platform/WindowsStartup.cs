@@ -30,7 +30,7 @@ internal static class WindowsStartup
     {
         var executable = Environment.ProcessPath;
         if (enabled && !string.Equals(Path.GetFileName(executable), "DesktopBars.exe", StringComparison.OrdinalIgnoreCase))
-            return "Open DesktopBars.exe directly to enable Windows startup.";
+            return "Abre DesktopBars.exe directamente para activar el inicio con Windows.";
 
         try
         {
@@ -39,7 +39,7 @@ internal static class WindowsStartup
                 : Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             if (enabled)
             {
-                if (key is null) return "DeskBars could not open the Windows startup settings.";
+                if (key is null) return "Desk Bars no pudo abrir la configuración de inicio de Windows.";
                 key.SetValue(ValueName, $"\"{executable}\" {Argument}", RegistryValueKind.String);
             }
             else
@@ -48,7 +48,7 @@ internal static class WindowsStartup
         }
         catch (Exception error) when (error is UnauthorizedAccessException or SecurityException or IOException)
         {
-            return "DeskBars could not change the Windows startup setting.";
+            return "Desk Bars no pudo cambiar la configuración de inicio de Windows.";
         }
     }
 }

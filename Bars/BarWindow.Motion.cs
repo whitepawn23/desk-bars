@@ -76,9 +76,7 @@ public partial class BarWindow
     /// <summary>Animates the native bounds so the frame and grip are arranged together on every frame.</summary>
     private void StartEmptyPanelResize(ScreenPlacement.Rect start)
     {
-        var desired = MeasureBar();
-        var width = ScreenPlacement.Pixels(handle, desired.Width);
-        var height = ScreenPlacement.Pixels(handle, desired.Height);
+        var (width, height) = MeasureWindowInPixels();
         if (vertical) WidgetView.VerticalAlignment = VerticalAlignment.Top;
         else WidgetView.HorizontalAlignment = HorizontalAlignment.Left;
         if (vertical && reservation is { } reserved)

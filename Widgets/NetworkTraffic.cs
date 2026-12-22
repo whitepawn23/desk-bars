@@ -20,7 +20,7 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Id => "network-traffic";
     /// <inheritdoc/>
-    public string Name => "Network Traffic";
+    public string Name => "Tráfico de red";
     /// <inheritdoc/>
     public string Category => "Network";
     /// <inheritdoc/>
@@ -28,9 +28,9 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows combined network traffic with separate download and upload history.";
+    public string Description => "Muestra el tráfico total de red y el historial de descarga y subida por separado.";
     /// <inheritdoc/>
-    public string Tooltip => "Current network traffic.";
+    public string Tooltip => "Tráfico actual de la red.";
     /// <inheritdoc/>
     public string Accent => "#65C9F1";
     /// <inheritdoc/>
@@ -59,10 +59,10 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
     }
 
     /// <inheritdoc/>
-    public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+    public async ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var (download, upload) = sampler.Read();
+        var (download, upload) = await sampler.ReadAsync(cancellationToken).ConfigureAwait(false);
         var available = download.HasValue && upload.HasValue;
         if (available)
         {
@@ -73,19 +73,19 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
         var downloads = history.Select(sample => sample.Download).ToArray();
         var uploads = history.Select(sample => sample.Upload).ToArray();
         var combined = Rate(download + upload);
-        var detail = $"Total traffic: {combined}\nDownload: {Rate(download)}\nUpload: {Rate(upload)}";
+        var detail = $"Tráfico total: {combined}\nDescarga: {Rate(download)}\nSubida: {Rate(upload)}";
         if (downloads.Length > 0)
-            detail += $"\nPeak download (last {downloads.Length}): {Rate(downloads.Max())}" +
-                $"\nPeak upload (last {uploads.Length}): {Rate(uploads.Max())}";
+            detail += $"\nPico de descarga (últimas {downloads.Length} mediciones): {Rate(downloads.Max())}" +
+                $"\nPico de subida (últimas {uploads.Length} mediciones): {Rate(uploads.Max())}";
 
-        return ValueTask.FromResult(new WidgetReading(combined, Detail: detail)
+        return new WidgetReading(combined, Detail: detail)
         {
             Trends =
             [
-                new WidgetTrend("Download", Accent, downloads),
-                new WidgetTrend("Upload", "#FA8180", uploads)
+                new WidgetTrend("Descarga", Accent, downloads),
+                new WidgetTrend("Subida", "#FA8180", uploads)
             ]
-        });
+        };
     }
 
     /// <summary>Formats bytes per second using the most readable binary throughput unit.</summary>
@@ -117,8 +117,8 @@ public sealed class NetworkTrafficWidget : IDeskBarsWidget
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 0, 0)
         };
-        legend.Children.Add(CreateLegendItem("Download", "#65C9F1"));
-        legend.Children.Add(CreateLegendItem("Upload", "#FA8180"));
+        legend.Children.Add(CreateLegendItem("Descarga", "#65C9F1"));
+        legend.Children.Add(CreateLegendItem("Subida", "#FA8180"));
         Grid.SetColumn(legend, 1);
         Grid.SetRow(legend, 0);
         body.Children.Add(legend);

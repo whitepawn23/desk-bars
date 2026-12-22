@@ -32,22 +32,25 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
     private WidgetReading? lastReading;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "flights-nearby";
     /// <inheritdoc/>
-    public string Name => "Flights Nearby";
+    public string Name => "Vuelos cercanos";
     /// <inheritdoc/>
     public string Category => "Mobility";
     /// <inheritdoc/>
-    public string Description => "Counts live aircraft reported around a selected airport and identifies the closest ones.";
+    public string Description => "Cuenta las aeronaves detectadas en tiempo real cerca del aeropuerto seleccionado e identifica las más próximas.";
     /// <inheritdoc/>
-    public string Tooltip => "Live positions from the community ADS-B network. Coverage depends on nearby receivers.";
+    public string Tooltip => "Posiciones en tiempo real de la red comunitaria ADS-B. La cobertura depende de los receptores cercanos.";
     /// <inheritdoc/>
     public string Accent => "#78C8E8";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 186,
-        CompactHeaderWidth: 96, CompactBodyWidth: 110)
+        CompactHeaderWidth: 152, CompactBodyWidth: 130)
     {
-        DetailHeaderWidth = 132,
+        DetailHeaderWidth = 168,
         DetailHeaderFollowsBodyWidth = true,
         DetailFooterWidth = 146,
         DetailBodyAnchor = WidgetAnchor.MiddleLeft,
@@ -68,17 +71,17 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(300, 300, 900)
     {
-        Options = [new("300", "5 minutes"), new("600", "10 minutes"), new("900", "15 minutes")]
+        Options = [new("300", "5 minutos"), new("600", "10 minutos"), new("900", "15 minutos")]
     };
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("airport", "Airport", "SKBO", Required: true)
+        new("airport", "Aeropuerto", "SKBO", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Options = Airports.Select(airport => new WidgetSettingOption(airport.Code, airport.Name)).ToArray()
         },
-        new("radius", "Search radius", "25", Required: true)
+        new("radius", "Radio de búsqueda", "25", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Options = Radii.Select(radius => new WidgetSettingOption(radius.ToString(Format), $"{radius} nautical miles")).ToArray()
@@ -92,7 +95,7 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
         var radiusText = context.Parameter("radius", "25");
         if (!AirportByCode.TryGetValue(code, out var airport) ||
             !int.TryParse(radiusText, NumberStyles.None, Format, out var radius) || radius is < 10 or > 100)
-            return new("—", Detail: "Choose a supported airport and search radius in the widget settings.") { Title = Name };
+            return new("—", Detail: "Selecciona un aeropuerto disponible y un radio de búsqueda en la configuración del widget.") { Title = Name };
         var query = $"{airport.Code}:{radius.ToString(Format)}";
         if (!string.Equals(lastQuery, query, StringComparison.OrdinalIgnoreCase))
         {
@@ -104,6 +107,8 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
         {
             var url = $"https://api.adsb.lol/v2/point/{airport.Latitude.ToString("0.####", Format)}/" +
                 $"{airport.Longitude.ToString("0.####", Format)}/{radius.ToString(Format)}";
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             using var response = await Client.GetAsync(url, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -117,14 +122,14 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
             return lastReading is { } saved
                 ? saved with
                 {
-                    Detail = saved.Detail + "\nRefresh unavailable; showing the last known positions.",
+                    Detail = saved.Detail + "\nSe muestran las últimas posiciones conocidas. No se pudieron actualizar.",
                     Status = WidgetReadingStatus.NotLive
                 }
-                : new("—", Detail: $"Live aircraft data is unavailable for {airport.Name}.")
+                : new("—", Detail: $"No hay datos de aeronaves en tiempo real para {airport.Name}.")
                 {
                     Title = airport.Name,
                     Status = WidgetReadingStatus.NotLive,
-                    TooltipFooter = "Source: adsb.lol · Open Database License (ODbL 1.0)"
+                    TooltipFooter = "Fuente: adsb.lol · Licencia Abierta de Bases de Datos (ODbL 1.0)"
                 };
         }
     }
@@ -141,17 +146,17 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
         var total = data.TryGetProperty("total", out var totalElement) && totalElement.TryGetInt32(out var count)
             ? Math.Max(0, count) : aircraft.Length;
         var summary = aircraft.FirstOrDefault();
+        var value = total == 1 ? "1 aeronave" : $"{total} aeronaves";
         var details = new List<string>
         {
-            $"{airport.Name}\n{total} aircraft within {radius} nautical miles",
-            "Live ADS-B positions · Community receiver coverage"
+            $"{airport.Name}\n{value} en un radio de {radius} millas náuticas",
+            "Posiciones ADS-B en tiempo real · cobertura de receptores comunitarios"
         };
         details.AddRange(aircraft.Take(5).Select(FormatAircraft));
-        var source = "Source: adsb.lol · Open Database License (ODbL 1.0)";
+        var source = "Fuente: adsb.lol · Licencia Abierta de Bases de Datos (ODbL 1.0)";
         details.Add(source);
-        var value = total == 1 ? "1 aircraft" : $"{total} aircraft";
         var summaryText = summary is null ? null :
-            $"{summary.CallSign ?? summary.Registration ?? "Aircraft"} · {summary.DistanceKilometers.ToString("0", Format)} km";
+            $"{summary.CallSign ?? summary.Registration ?? "Aeronave"} · {summary.DistanceKilometers.ToString("0", Format)} km";
         return new(value, Detail: string.Join('\n', details))
         {
             Title = airport.Name,
@@ -180,9 +185,9 @@ public sealed class FlightsNearbyWidget : IDeskBarsWidget
     /// <summary>Formats an aircraft's callsign, distance, altitude, and ground speed when available.</summary>
     private static string FormatAircraft(Aircraft aircraft)
     {
-        var identity = aircraft.CallSign ?? aircraft.Registration ?? aircraft.Type ?? "Unknown aircraft";
-        var position = aircraft.OnGround ? "On ground" : aircraft.AltitudeFeet is { } altitude
-            ? $"{altitude.ToString("N0", Format)} ft" : "Altitude unavailable";
+        var identity = aircraft.CallSign ?? aircraft.Registration ?? aircraft.Type ?? "Aeronave desconocida";
+        var position = aircraft.OnGround ? "En tierra" : aircraft.AltitudeFeet is { } altitude
+            ? $"{altitude.ToString("N0", Format)} ft" : "Altitud no disponible";
         var speed = aircraft.GroundSpeedKnots is { } knots ? $" · {knots.ToString("N0", Format)} kt" : "";
         return $"{identity} · {aircraft.DistanceKilometers.ToString("0", Format)} km · {position}{speed}";
     }

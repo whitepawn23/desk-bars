@@ -6,11 +6,11 @@ using Microsoft.Web.WebView2.Wpf;
 namespace DesktopBars;
 
 /// <summary>Hosts the bundled dashboard and exchanges JSON messages with its local page.</summary>
-internal sealed class EditorBridge(WebView2 view, Action<JsonElement> onCommand, Action<string> onLoadError) : IDisposable
+internal sealed class EditorBridge(IWebView2 view, Action<JsonElement> onCommand, Action<string> onLoadError, bool calendar = false, bool taxAdmin = false) : IDisposable
 {
     // WebView2 maps this reserved hostname to Ui. The editor has no remote server.
     private const string VirtualHost = "desk-bars.invalid";
-    private const string Page = "https://" + VirtualHost + "/index.html";
+    private readonly string Page = "https://" + VirtualHost + (taxAdmin ? "/CalendarioTributario/index.html?admin" : calendar ? "/CalendarioTributario/index.html" : "/index.html");
     private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web);
     private bool ready;
     private bool disposed;
@@ -23,7 +23,8 @@ internal sealed class EditorBridge(WebView2 view, Action<JsonElement> onCommand,
     {
         try
         {
-            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profileDirectory);
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profileDirectory,
+                options: new CoreWebView2EnvironmentOptions { Language = "es-CO" });
             if (disposed) return;
             await view.EnsureCoreWebView2Async(environment);
             if (disposed) return;
@@ -44,7 +45,7 @@ internal sealed class EditorBridge(WebView2 view, Action<JsonElement> onCommand,
             web.WebMessageReceived += Receive;
             web.NavigationCompleted += (_, args) =>
             {
-                if (!args.IsSuccess && !disposed) onLoadError("The local editor could not be opened.");
+                if (!args.IsSuccess && !disposed) onLoadError("No se pudo abrir el editor local.");
             };
             web.Navigate(Page);
         }
@@ -53,8 +54,8 @@ internal sealed class EditorBridge(WebView2 view, Action<JsonElement> onCommand,
         {
             if (disposed) return;
             onLoadError(error is WebView2RuntimeNotFoundException
-                ? "DeskBars needs the Microsoft Edge WebView2 Runtime to open its editor."
-                : "The DeskBars editor could not start.");
+                ? "Desk Bars necesita Microsoft Edge WebView2 Runtime para abrir el editor."
+                : "No se pudo iniciar el editor de Desk Bars.");
         }
     }
 
@@ -69,7 +70,8 @@ internal sealed class EditorBridge(WebView2 view, Action<JsonElement> onCommand,
     {
         if (disposed || args.Source != Page) return;
         var json = args.WebMessageAsJson;
-        if (json.Length > 4096) return;
+        // The calendar moves CSV content and agenda chunks through the bridge. Dashboard commands remain small.
+        if (json.Length > (calendar || taxAdmin ? 2_000_000 : 4096)) return;
         try
         {
             using var document = JsonDocument.Parse(json);

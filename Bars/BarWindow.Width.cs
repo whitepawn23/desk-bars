@@ -11,8 +11,8 @@ public partial class BarWindow
     {
         if (widgetCards.Count == 0) return;
         var widthInPixels = GetWidthLimit(dockDisplay);
-        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var available = widthInPixels / dpi - Frame.Padding.Left - Frame.Padding.Right -
+        var pixelsPerLayoutUnit = VisualTreeHelper.GetDpi(this).DpiScaleX * BarScaleTransform.ScaleX;
+        var available = widthInPixels / pixelsPerLayoutUnit - Frame.Padding.Left - Frame.Padding.Right -
             Frame.BorderThickness.Left - Frame.BorderThickness.Right;
 
         var widths = widgetCards.Select(item =>
@@ -51,7 +51,7 @@ public partial class BarWindow
         foreach (var item in widths)
         {
             var adjusted = item.Preferred - item.ShrinkSpace * (item.IsExplicit ? explicitShare : autoShare);
-            ApplyCardDimensions(item.Card, item.Id, item.DefaultScale, Math.Floor(adjusted * dpi) / dpi);
+            ApplyCardDimensions(item.Card, item.Id, item.DefaultScale, Math.Floor(adjusted * pixelsPerLayoutUnit) / pixelsPerLayoutUnit);
         }
     }
 

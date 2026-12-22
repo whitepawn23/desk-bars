@@ -71,7 +71,7 @@ internal static class ScreenPlacement
     {
         var monitor = MonitorFromPoint(new Point(x ?? 0, y ?? 0), 2);
         var bounds = new MonitorBounds { Size = Marshal.SizeOf<MonitorBounds>() };
-        if (!GetMonitorInfo(monitor, ref bounds)) throw new InvalidOperationException("Unable to read monitor bounds.");
+        if (!GetMonitorInfo(monitor, ref bounds)) throw new InvalidOperationException("No se pudieron consultar los límites del monitor.");
         return bounds;
     }
 

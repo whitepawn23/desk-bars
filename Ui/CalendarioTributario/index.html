@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es-CO">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calendario Tributario · Desk Bars</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="administration.css" />
+  <main>
+    <header>
+      <span class="calendar-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3m-8 3h3" />
+        </svg>
+      </span>
+      <h1 data-window-grip>Calendario Tributario</h1>
+      <button id="settings" class="icon-button" type="button" data-tooltip="Editar empresa y alertas" aria-label="Editar empresa y alertas" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+          <path d="M10 3h4l.6 2.6 1.8 1 2.6-.7 2 3.4-2 1.8v2l2 1.8-2 3.4-2.6-.7-1.8 1L14 21h-4l-.6-2.6-1.8-1-2.6.7-2-3.4 2-1.8v-2L3 9.1l2-3.4 2.6.7 1.8-1L10 3Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+      <button id="close" class="icon-button" type="button" data-tooltip="Cerrar" aria-label="Cerrar">
+        <svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8m0-8-8 8" /></svg>
+      </button>
+    </header>
+    <div class="row">
+      <div id="company-picker"></div>
+      <button id="add" class="primary" type="button">＋ Empresa</button>
+    </div>
+    <div class="columns">
+      <section class="calendar-panel" aria-labelledby="month">
+        <nav class="calendar-nav" aria-label="Navegación del calendario">
+          <button id="prev" class="icon-button" type="button" data-tooltip="Mes anterior" aria-label="Mes anterior">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 4-4 4 4 4" /></svg>
+          </button>
+          <b id="month" aria-live="polite"></b>
+          <button id="next" class="icon-button" type="button" data-tooltip="Mes siguiente" aria-label="Mes siguiente">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4" /></svg>
+          </button>
+        </nav>
+        <div id="grid"></div>
+        <footer class="calendar-legend">
+          <ul id="calendar-types" aria-label="Tipos de calendario habilitados"></ul>
+          <button id="today" class="ghost" type="button">Hoy</button>
+        </footer>
+      </section>
+      <section class="deadlines-panel" aria-labelledby="heading">
+        <h2 id="heading">Próximos vencimientos</h2>
+        <div class="deadline-views" role="tablist" aria-label="Vista de vencimientos">
+          <button id="upcoming" type="button" role="tab" aria-controls="list" aria-selected="true">Próximos</button>
+          <button id="history" type="button" role="tab" aria-controls="list" aria-selected="false" tabindex="-1">Historial</button>
+          <span class="tax-tab-marker" aria-hidden="true"></span>
+        </div>
+        <p id="view-help"></p>
+        <div class="deadline-search">
+          <label class="search-field">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="6.75" cy="6.75" r="4" /><path d="m10 10 3.5 3.5" />
+            </svg>
+            <input id="search" type="search" placeholder="Buscar impuesto, período o entidad" aria-label="Buscar vencimientos" />
+          </label>
+          <button id="deadline-search-clear" class="icon-button" type="button" aria-label="Limpiar búsqueda" hidden>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div id="list" role="tabpanel" aria-labelledby="upcoming"></div>
+        <template id="agenda-loading">
+          <p class="agenda-loading" role="status">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M 8,2 A 6,6 0 1 1 2,8" />
+            </svg>
+            <span>Cargando marcadores y vencimientos…</span>
+          </p>
+        </template>
+        <button id="alerts" class="ghost" type="button">
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21h4" />
+          </svg>
+          Configurar alertas
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4" /></svg>
+        </button>
+      </section>
+    </div>
+  </main>
+  <div id="dashboard-tooltip" class="dashboard-tooltip" role="tooltip" popover="manual"></div>
+  <div id="deadline-confirm" popover="auto" role="dialog" aria-labelledby="deadline-confirm-title">
+    <h3 id="deadline-confirm-title"></h3>
+    <p id="deadline-confirm-message"></p>
+    <div class="row">
+      <button id="deadline-cancel" type="button">Cancelar</button>
+      <button id="deadline-apply" type="button" class="primary"></button>
+    </div>
+  </div>
+  <div id="calendar-feedback" role="status" aria-live="polite"></div>
+  <dialog id="tax-settings" aria-labelledby="formTitle">
+    <form id="editor">
+      <header class="admin-heading">
+        <div data-window-grip><p>Calendario Tributario</p><h2 id="formTitle"></h2></div>
+        <div id="admin-company-tools" class="row">
+          <div id="admin-company-picker"></div>
+          <button type="button" id="admin-close" class="icon-button" aria-label="Cerrar administración" data-tooltip="Cerrar">
+            <svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8m0-8-8 8" /></svg>
+          </button>
+        </div>
+      </header>
+      <div class="admin-nav" role="tablist" aria-label="Administración tributaria">
+        <button type="button" role="tab" id="company-tab" aria-controls="company-section" aria-selected="true">Empresa y obligaciones</button>
+        <button type="button" role="tab" id="calendars-tab" aria-controls="csv-section" aria-selected="false" tabindex="-1">Calendarios</button>
+        <span class="tax-tab-marker" aria-hidden="true"></span>
+      </div>
+      <div id="company-section" role="tabpanel" aria-labelledby="company-tab">
+        <div id="error"></div>
+        <section id="company-data" aria-labelledby="company-data-title" tabindex="0">
+          <h3 id="company-data-title">Datos de la empresa</h3>
+          <label>Nombre o alias<input id="alias" required maxlength="45" placeholder="Mi empresa" /></label>
+          <label>NIT sin DV o con guion<input id="nit" autocomplete="off" required placeholder="900.123.442-5" maxlength="24" /></label>
+          <p>Se guardan solo los dos últimos dígitos sin el verificador.</p>
+          <h3>Obligaciones nacionales</h3>
+          <div id="options"></div>
+          <h3>Recordatorios</h3>
+          <div id="alert-settings"></div>
+          <p id="help" aria-live="polite"></p>
+        </section>
+        <section id="municipalities" aria-labelledby="municipal-title">
+          <h3 id="municipal-title">ICA · Municipios</h3>
+          <div class="municipal-columns">
+            <div>
+              <label for="municipal-picker" class="municipal-search-label">Municipio o departamento</label>
+              <button id="municipal-picker" class="position-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" popovertarget="municipal-popover">
+                Elegir municipio <span class="position-chevron" aria-hidden="true"></span>
+              </button>
+              <div id="municipal-popover" class="config-picker-panel" popover="auto" role="dialog" aria-label="Elegir municipio">
+                <div class="csv-menu-search">
+                  <label class="search-field">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <circle cx="6.75" cy="6.75" r="4" /><path d="m10 10 3.5 3.5" />
+                    </svg>
+                    <input id="municipal-search" type="search" role="combobox" aria-expanded="true" aria-controls="municipal-results" aria-autocomplete="list"
+                      placeholder="Ej. Bucaramanga o 68001" aria-label="Buscar municipio, departamento o código" autocomplete="off" autofocus />
+                  </label>
+                  <button id="municipal-clear" class="icon-button" type="button" aria-label="Limpiar búsqueda de municipios" hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                  </button>
+                </div>
+                <div id="municipal-results" role="listbox" aria-label="Municipios encontrados"></div>
+                <footer class="row municipal-popover-footer">
+                  <p id="municipal-status" role="status"></p>
+                  <button id="municipal-more" class="ghost" type="button" hidden>Mostrar más</button>
+                </footer>
+              </div>
+            </div>
+            <div class="municipal-selected-column">
+              <h4 id="selected-title">Municipios elegidos</h4>
+              <span id="municipal-choice-instructions" hidden>Marca al menos una obligación por municipio y como máximo una por grupo. Puedes combinar obligaciones de grupos distintos.</span>
+              <div id="selected-municipalities" role="region" aria-labelledby="selected-title" tabindex="0"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section id="csv-section" role="tabpanel" aria-labelledby="calendars-tab" hidden>
+        <div class="import-heading">
+          <div><h3>Importar un calendario tributario</h3>
+          <p>CSV UTF-8 delimitado por comas.</p></div>
+          <div class="row import-tools">
+            <button id="save-tax-csv" type="button" class="primary" hidden>Importar calendario</button>
+          </div>
+        </div>
+        <div class="import-layout">
+          <div class="import-file-column">
+            <div class="import-picker">
+              <h4>Elegir archivo</h4>
+              <label id="csv-dropzone" class="csv-dropzone">
+                <span class="csv-file-mark" aria-hidden="true">CSV</span>
+                <strong>Arrastra tu CSV aquí</strong>
+                <span>o <u>busca un archivo</u> en el equipo</span>
+                <small>Un archivo de hasta 250 KB</small>
+                <input id="tax-csv-file" type="file" accept=".csv,text/csv" aria-label="Elegir un archivo CSV" />
+              </label>
+              <p id="csv-filename" hidden></p>
+              <button class="ghost csv-format-button" type="button" popovertarget="csv-format-help">Formato CSV</button>
+            </div>
+            <div id="csv-status" role="status"></div>
+            <section class="csv-inventory" aria-labelledby="csv-files-title">
+              <div class="row csv-inventory-heading">
+                <h4 id="csv-files-title">Calendarios actuales</h4>
+                <button id="csv-filter-button" class="icon-button" type="button" aria-label="Filtrar calendarios" aria-haspopup="dialog" popovertarget="csv-filter-popover">
+                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 3.5h12L9.5 8.6v3.5l-3 1.4V8.6Z" />
+                  </svg>
+                </button>
+                <div id="csv-filter-popover" popover="auto" role="dialog" aria-labelledby="csv-filter-title">
+                  <h5 id="csv-filter-title">Filtrar por origen</h5>
+                  <label>
+                    <input id="csv-filter-system" type="checkbox" aria-labelledby="csv-system-label" aria-describedby="csv-system-description" checked autofocus />
+                    <span><strong id="csv-system-label">Sistema</strong><small id="csv-system-description">Calendarios incluidos con Desk Bars</small></span>
+                  </label>
+                  <label>
+                    <input id="csv-filter-user" type="checkbox" aria-labelledby="csv-user-label" aria-describedby="csv-user-description" checked />
+                    <span><strong id="csv-user-label">Usuario</strong><small id="csv-user-description">Calendarios importados o guardados por ti</small></span>
+                  </label>
+                </div>
+              </div>
+              <div class="csv-menu-search">
+                <label class="search-field">
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="6.75" cy="6.75" r="4" /><path d="m10 10 3.5 3.5" />
+                  </svg>
+                  <input id="csv-menu-search" type="search" autocomplete="off" aria-label="Buscar en calendarios actuales" placeholder="Buscar calendarios" />
+                </label>
+                <button id="csv-menu-clear" class="icon-button" type="button" aria-label="Limpiar búsqueda" hidden>
+                  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p id="csv-no-origins" role="status" hidden>Activa al menos un origen para ver sus calendarios.</p>
+              <p id="csv-no-results" role="status" hidden>No se encontraron calendarios.</p>
+              <div id="csv-files" role="region" aria-labelledby="csv-files-title">
+                <span class="csv-selection-marker" aria-hidden="true" hidden></span>
+              </div>
+            </section>
+          </div>
+          <div class="import-preview-column">
+            <div id="csv-preview-error"></div>
+            <h4 id="csv-content-title"></h4>
+            <p id="preview-description"></p>
+            <div class="csv-example" id="csv-preview"></div>
+            <nav id="csv-pagination" aria-label="Paginación del CSV" hidden>
+              <div class="csv-page-info">
+                <div id="csv-page-size"></div>
+                <span id="csv-page-summary" role="status"></span>
+              </div>
+              <div id="csv-pages"></div>
+            </nav>
+          </div>
+        </div>
+      </section>
+      <footer id="company-actions" class="admin-footer row">
+        <button type="button" id="remove" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6m4-6v6" />
+          </svg>
+          Quitar empresa
+        </button>
+        <button id="save-company" class="primary">Guardar empresa</button>
+      </footer>
+    </form>
+    <div id="csv-format-help" popover="auto" role="dialog" aria-labelledby="csv-format-title">
+      <div class="row">
+        <h4 id="csv-format-title">Tipos de calendario</h4>
+        <button class="icon-button" type="button" popovertarget="csv-format-help" popovertargetaction="hide" aria-label="Cerrar ayuda de formato">
+          <svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8m0-8-8 8" /></svg>
+        </button>
+      </div>
+      <p>En <strong>Calendario</strong>, escribe Retefuente, IVA, Renta o ICA. El código DIVIPOLA se utiliza para ICA.</p>
+      <p>En <strong>Obligación</strong>, escribe el nombre que quieras mostrar, como Bimestral o Declaración de ReteICA. Repite ese nombre en todas las filas de la misma obligación.</p>
+      <p><strong>seccion</strong> es la séptima columna. Es obligatoria y debe coincidir en todos los CSV de una obligación. Cada sección admite una obligación. En IVA y Renta, escribe como sección el nombre exacto de otra obligación del mismo calendario para que sea un requisito. En ICA las secciones son independientes.</p>
+      <p>Las fechas que cargues se identifican como importadas. Separa los valores con comas y usa comillas si un texto contiene comas.</p>
+    </div>
+    <div class="admin-toast-region">
+      <div id="admin-toast" hidden>
+        <span class="tax-alert-icon" aria-hidden="true">✓</span>
+        <div class="admin-toast-copy" aria-hidden="true">
+          <strong id="admin-toast-title"></strong>
+          <p id="admin-toast-detail"></p>
+        </div>
+        <button id="admin-toast-close" class="icon-button" type="button" aria-label="Cerrar notificación">
+          <svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8m0-8-8 8" /></svg>
+        </button>
+      </div>
+      <div id="admin-toast-message" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </dialog>
+  <dialog id="company-removal" aria-labelledby="company-removal-title" aria-describedby="company-removal-description">
+    <header class="row">
+      <div>
+        <h2 id="company-removal-title">¿Quitar empresa?</h2>
+        <p id="company-removal-description"><strong id="company-removal-name"></strong> se quitará del calendario. Se borrarán sus obligaciones configuradas y sus marcas de vencimientos cumplidos. Dejarás de recibir sus recordatorios.</p>
+      </div>
+      <button type="button" id="close-company-removal" class="icon-button" aria-label="Cerrar confirmación">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <footer class="row">
+      <button type="button" id="cancel-company-removal" autofocus>Cancelar</button>
+      <button type="button" id="confirm-company-removal" class="primary">Quitar empresa</button>
+    </footer>
+  </dialog>
+  <script src="data.js"></script>
+  <script src="../widget-controls.js"></script>
+  <script src="../dashboard-tooltip.js"></script>
+  <script src="csv-administration.js"></script>
+  <script src="calendar.js"></script>
+</html>

@@ -13,7 +13,7 @@ public sealed class WeatherWidget : IDeskBarsWidget
 {
     private const string DefaultCity = "Bogotá, Colombia";
     private const string SeriesColor = "#79CFFF";
-    private const string Attribution = "Source: Open-Meteo · CC BY 4.0";
+    private const string Attribution = "Fuente: Open-Meteo · CC BY 4.0";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly string[] Cities =
     [
@@ -33,23 +33,26 @@ public sealed class WeatherWidget : IDeskBarsWidget
     private Forecast? lastForecast;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "rain-forecast";
     /// <inheritdoc/>
-    public string Name => "Weather";
+    public string Name => "Clima";
     /// <inheritdoc/>
     public string Category => "Weather";
     /// <inheritdoc/>
-    public string Description => "Shows current conditions, temperature, and precipitation chance for the selected city.";
+    public string Description => "Muestra las condiciones actuales, la temperatura y la probabilidad de precipitación en la ciudad seleccionada.";
     /// <inheritdoc/>
-    public string Tooltip => "Current conditions for your selected city.";
+    public string Tooltip => "Condiciones actuales en la ciudad seleccionada.";
     /// <inheritdoc/>
     public string Accent => SeriesColor;
     /// <inheritdoc/>
-    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 174,
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 198,
         CompactHeaderWidth: 70, CompactBodyWidth: 112)
     {
         DetailHeaderWidth = 118,
-        DetailFooterWidth = 174,
+        DetailFooterWidth = 198,
         DetailFooterFollowsBodyWidth = true,
         DetailFooterContent = context => WidgetVisuals.CardFooter(context),
         DetailReadout = new(21),
@@ -74,13 +77,13 @@ public sealed class WeatherWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(900, 300, 3600)
     {
-        Options = [new("300", "5 minutes"), new("900", "15 minutes"), new("1800", "30 minutes"), new("3600", "1 hour")]
+        Options = [new("300", "5 minutos"), new("900", "15 minutos"), new("1800", "30 minutos"), new("3600", "1 hora")]
     };
 
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("city", "City", DefaultCity, Required: true)
+        new("city", "Ciudad", DefaultCity, Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Options = Cities.Select(city => new WidgetSettingOption(city, city)).ToArray()
@@ -113,8 +116,11 @@ public sealed class WeatherWidget : IDeskBarsWidget
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            // Geocoding can precede the forecast on a city change. Both belong to the same visible refresh.
+            using var request = context.BeginDataRequest();
             location ??= await FindCityAsync(city, cancellationToken).ConfigureAwait(false);
-            if (location is null) return Unavailable($"City not found: {city}");
+            if (location is null) return Unavailable($"No se encontró la ciudad: {city}");
 
             var forecast = await ReadForecastAsync(location, cancellationToken).ConfigureAwait(false);
             var reading = CreateReading(location, forecast, context.LocalTime, stale: false);
@@ -132,8 +138,8 @@ public sealed class WeatherWidget : IDeskBarsWidget
         }
 
         return location is not null && lastForecast is { } cached
-            ? CreateReading(location, cached, context.LocalTime, stale: true) ?? Unavailable($"Forecast unavailable for {city}.")
-            : Unavailable($"Forecast unavailable for {city}.");
+            ? CreateReading(location, cached, context.LocalTime, stale: true) ?? Unavailable($"El pronóstico para {city} no está disponible.")
+            : Unavailable($"El pronóstico para {city} no está disponible.");
     }
 
     /// <summary>Resolves the city once per configuration and reads its time zone for forecast labels.</summary>
@@ -197,24 +203,24 @@ public sealed class WeatherWidget : IDeskBarsWidget
         var footer = new List<string>();
         if (current.FeelsLike is double feelsLike)
         {
-            detail.Add($"Feels like {feelsLike.ToString("0", CultureInfo.InvariantCulture)} °C");
-            footer.Add($"Feels {feelsLike.ToString("0", CultureInfo.InvariantCulture)}°C");
+            detail.Add($"Sensación térmica: {feelsLike.ToString("0", CultureInfo.InvariantCulture)} °C");
+            footer.Add($"Sens. térm. {feelsLike.ToString("0", CultureInfo.InvariantCulture)}°C");
         }
         if (current.Humidity is double humidity)
         {
-            detail.Add($"Humidity {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
-            footer.Add($"Humidity {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
+            detail.Add($"Humedad {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
+            footer.Add($"Hum. {humidity.ToString("0", CultureInfo.InvariantCulture)}%");
         }
         if (current.WindSpeed is double windSpeed)
         {
-            detail.Add(FormattableString.Invariant($"Wind {windSpeed:0} km/h"));
-            footer.Add(FormattableString.Invariant($"Wind {windSpeed:0} km/h"));
+            detail.Add(FormattableString.Invariant($"Viento {windSpeed:0} km/h"));
+            footer.Add(FormattableString.Invariant($"Viento {windSpeed:0} km/h"));
         }
         if (current.Precipitation is double precipitation)
-            detail.Add(FormattableString.Invariant($"Precipitation in the last 15 min: {precipitation:0.0} mm"));
+            detail.Add(FormattableString.Invariant($"Precipitación en los últimos 15 min: {precipitation:0.0} mm"));
 
         var currentTime = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(current.Time), city.TimeZone);
-        detail.Add($"Conditions at {currentTime.ToString("ddd HH:mm", CultureInfo.InvariantCulture)} (local)");
+        detail.Add($"Condiciones del {currentTime.ToString("ddd HH:mm", CultureInfo.GetCultureInfo("es-CO"))} (hora local)");
         var nowUnix = now.ToUnixTimeSeconds();
         var upcoming = forecast.Hours.Where(hour => hour.End > nowUnix).Take(6).ToArray();
         if (upcoming.Length > 0 && upcoming.Select(hour => hour.Probability).Max() is int peak)
@@ -226,11 +232,11 @@ public sealed class WeatherWidget : IDeskBarsWidget
                 var end = DateTimeOffset.FromUnixTimeSeconds(upcoming[0].End);
                 var localStart = TimeZoneInfo.ConvertTime(end.AddHours(-1), city.TimeZone);
                 var localEnd = TimeZoneInfo.ConvertTime(end, city.TimeZone);
-                detail.Add($"Chance of precipitation {localStart:HH:mm}–{localEnd:HH:mm}: {chance}%");
+                detail.Add($"Probabilidad de precipitación {localStart:HH:mm}–{localEnd:HH:mm}: {chance}%");
             }
-            detail.Add($"Highest chance in upcoming hours: {peak}%");
+            detail.Add($"Probabilidad máxima en las próximas horas: {peak}%");
         }
-        if (stale) detail.Add("Showing the last available update.");
+        if (stale) detail.Add("Se muestra la última actualización disponible.");
         return new WidgetReading(value, Detail: string.Join('\n', detail))
         {
             Title = city.Name,
@@ -243,21 +249,21 @@ public sealed class WeatherWidget : IDeskBarsWidget
     /// <summary>Maps each supported WMO condition to a label and an icon, including clear and cloudy nights.</summary>
     private static (string Label, string? IconFile) DescribeConditions(double? code, bool isDay) => code switch
     {
-        0 => (isDay ? "Sunny" : "Clear night", isDay ? "weather-sun.png" : "weather-moon.png"),
-        1 => ("Mostly clear", isDay ? "weather-partly-cloudy.png" : "weather-night-cloud.png"),
-        2 => ("Partly cloudy", isDay ? "weather-partly-cloudy.png" : "weather-night-cloud.png"),
-        3 => ("Overcast", "weather-cloud.png"),
-        45 or 48 => ("Fog", "weather-fog.png"),
-        51 or 53 or 55 => ("Drizzle", "weather-rain.png"),
-        56 or 57 => ("Freezing drizzle", "weather-rain.png"),
-        61 or 63 or 65 => ("Rain", "weather-rain.png"),
-        66 or 67 => ("Freezing rain", "weather-rain.png"),
-        71 or 73 or 75 or 77 => ("Snow", "weather-snow.png"),
-        80 or 81 or 82 => ("Rain showers", "weather-rain.png"),
-        85 or 86 => ("Snow showers", "weather-snow.png"),
-        95 => ("Thunderstorm", "weather-storm.png"),
-        96 or 99 => ("Thunderstorm with hail", "weather-storm.png"),
-        _ => ("Conditions unavailable", null)
+        0 => (isDay ? "Soleado" : "Noche despejada", isDay ? "weather-sun.png" : "weather-moon.png"),
+        1 => ("Mayormente despejado", isDay ? "weather-partly-cloudy.png" : "weather-night-cloud.png"),
+        2 => ("Parcialmente nublado", isDay ? "weather-partly-cloudy.png" : "weather-night-cloud.png"),
+        3 => ("Nublado", "weather-cloud.png"),
+        45 or 48 => ("Niebla", "weather-fog.png"),
+        51 or 53 or 55 => ("Llovizna", "weather-rain.png"),
+        56 or 57 => ("Llovizna helada", "weather-rain.png"),
+        61 or 63 or 65 => ("Lluvia", "weather-rain.png"),
+        66 or 67 => ("Lluvia helada", "weather-rain.png"),
+        71 or 73 or 75 or 77 => ("Nieve", "weather-snow.png"),
+        80 or 81 or 82 => ("Chubascos", "weather-rain.png"),
+        85 or 86 => ("Chubascos de nieve", "weather-snow.png"),
+        95 => ("Tormenta eléctrica", "weather-storm.png"),
+        96 or 99 => ("Tormenta eléctrica con granizo", "weather-storm.png"),
+        _ => ("Condiciones del clima no disponibles", null)
     };
 
     /// <summary>Reports missing data without displaying a zero percent forecast.</summary>

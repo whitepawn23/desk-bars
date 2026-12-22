@@ -22,9 +22,13 @@ public sealed record WidgetReading(string Value, double? Percent = null, string?
     public Uri? Link { get; init; }
     /// <summary>A notification to publish with the reading.</summary>
     public WidgetNotification? Notification { get; init; }
+    /// <summary>Identifies the complete current set of items in a replaceable notification.</summary>
+    /// <remarks>Use stable identities across polls. An empty list withdraws the current notice. Null leaves this snapshot contract unused, so a supplied notification is treated as a discrete event.</remarks>
+    public IReadOnlyList<string>? NotificationItems { get; init; }
     /// <summary>The latest item to track as unread activity.</summary>
     public WidgetActivity? Activity { get; init; }
     /// <summary>The earliest time when the provider permits another request.</summary>
+    /// <remarks>The host honors this deadline in addition to the configured polling interval.</remarks>
     public DateTimeOffset? RetryAfter { get; init; }
     /// <summary>An optional heading for this reading, such as a ticker symbol.</summary>
     public string? Title { get; init; }
@@ -55,7 +59,33 @@ public sealed record WidgetTrend(string Name, string Accent, IReadOnlyList<doubl
 /// <summary>Plain text for a desktop notification.</summary>
 /// <param name="Title">The notification heading.</param>
 /// <param name="Message">The notification body.</param>
-public sealed record WidgetNotification(string Title, string Message);
+public sealed record WidgetNotification(string Title, string Message)
+{
+    /// <summary>An optional semantic indicator. Omit it for a text-only notification.</summary>
+    public WidgetNotificationSeverity? Severity { get; init; }
+    /// <summary>Actions registered by the host for this widget. Unknown action IDs are ignored.</summary>
+    public IReadOnlyList<WidgetNotificationAction> Actions { get; init; } = [];
+    /// <summary>The ID of the single action to emphasize, if present.</summary>
+    public string? PrimaryActionId { get; init; }
+}
+
+/// <summary>The optional visual status of a widget notification.</summary>
+public enum WidgetNotificationSeverity
+{
+    /// <summary>General information.</summary>
+    Info,
+    /// <summary>A successful result.</summary>
+    Success,
+    /// <summary>A condition that needs attention.</summary>
+    Warning,
+    /// <summary>A failed operation or condition.</summary>
+    Error
+}
+
+/// <summary>A labeled action offered by a widget notification.</summary>
+/// <param name="Id">The action's registered ID, scoped to the originating widget.</param>
+/// <param name="Label">The visible action label.</param>
+public sealed record WidgetNotificationAction(string Id, string Label);
 /// <summary>An item identified by scope and ID so the host can detect new activity.</summary>
 /// <param name="Scope">The feed or resource identifier.</param>
 /// <param name="Id">The stable identifier of the latest item.</param>

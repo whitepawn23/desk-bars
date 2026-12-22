@@ -67,7 +67,7 @@ function createColorPicker(escape) {
     const invalid = !hex;
     apply.disabled = invalid;
     hexInput.setAttribute("aria-invalid", String(invalid));
-    error.textContent = invalid ? "Enter 3 or 6 hexadecimal digits." : "";
+    error.textContent = invalid ? "Ingresa 3 o 6 dígitos hexadecimales." : "";
   }
 
   /** Updates the hex field when the user selects a color graphically. */

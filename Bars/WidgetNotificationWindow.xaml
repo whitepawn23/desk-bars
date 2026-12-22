@@ -1,0 +1,102 @@
+<Window x:Class="DesktopBars.WidgetNotificationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xml:lang="es-CO" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopBars"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowActivated="False" ShowInTaskbar="False" SizeToContent="Height" Opacity="0"
+        WindowStartupLocation="CenterOwner" PreviewKeyDown="HandleKeyDown">
+    <Window.Resources>
+        <SolidColorBrush x:Key="CardFill" Color="#1B202B"/>
+        <Style x:Key="NotificationButtonFocus" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="2" CornerRadius="5" BorderBrush="#CDD8FF" BorderThickness="1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="NotificationButton" TargetType="Button">
+            <Setter Property="Background" Value="#242B39"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#F3F4FB"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource NotificationButtonFocus}"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="MouseOver">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Face" Storyboard.TargetProperty="Opacity" To=".82" Duration="0"/>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To=".7" Duration="0"/>
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Face" CornerRadius="7" Background="{TemplateBinding Background}"/>
+                            <Border x:Name="Highlight" CornerRadius="7" Background="#1FFFFFFF" Opacity="0" IsHitTestVisible="False"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Border x:Name="Card" Margin="8" Background="{StaticResource CardFill}"
+                CornerRadius="12" TextElement.FontFamily="Segoe UI">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#343C4D" BorderThickness="0,0,0,1" Padding="12,7">
+                    <DockPanel>
+                        <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource NotificationButton}"
+                                Width="28" Height="28" MinHeight="28" Padding="0" VerticalAlignment="Center"
+                                ContentTemplate="{x:Null}" Foreground="#D6DCE9" Background="Transparent"
+                                AutomationProperties.Name="Cerrar notificación" Click="Dismiss">
+                            <Path x:Name="CloseIcon" Data="M18,6 L6,18 M6,6 L18,18" Width="14" Height="14" Stretch="Uniform"
+                                  Stroke="#D6DCE9" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                        <TextBlock x:Name="WidgetName" FontSize="16" FontWeight="SemiBold" Foreground="#F0F2FA"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                    </DockPanel>
+                </Border>
+                <local:NotificationActionPanel x:Name="ActionRow" DockPanel.Dock="Bottom" Margin="12,8,6,8"/>
+                <DockPanel Margin="12,10,12,12">
+                    <Viewbox x:Name="SeverityIcon" DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,10,0"
+                             VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="SeverityShape"/>
+                            <Path x:Name="SeverityMark" Stroke="#202638" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                    <StackPanel>
+                        <TextBlock x:Name="Heading" Foreground="#F4F6FD" FontSize="15" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                        <ScrollViewer x:Name="DetailsViewport" VerticalScrollBarVisibility="Auto" MaxHeight="150">
+                            <TextBlock x:Name="Details" Foreground="#D7DEEC" FontSize="13" TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </DockPanel>
+            </DockPanel>
+        </Border>
+        <Canvas IsHitTestVisible="False">
+            <Polygon x:Name="Tip" Fill="{StaticResource CardFill}"/>
+        </Canvas>
+    </Grid>
+</Window>

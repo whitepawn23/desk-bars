@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'">
-  <title>DeskBars</title>
+  <title>Desk Bars</title>
   <link rel="icon" href="DeskBarsMark.png">
   <link rel="stylesheet" href="desk-bars.css">
   <script src="widget-controls.js" defer></script>
@@ -17,98 +17,98 @@
   <script src="dashboard-tooltip.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar" aria-label="Workspace navigation">
+  <aside class="sidebar" aria-label="Navegación del espacio de trabajo">
     <div class="brand">
-      <img src="DeskBarsMark.png" alt=""><span>DeskBars</span>
+      <img src="DeskBarsMark.png" alt=""><span>Desk Bars</span>
       <button class="icon-button app-settings-button" type="button" data-action="openAppSettings"
-        data-tooltip="DeskBars settings" aria-label="DeskBars settings" aria-haspopup="dialog" aria-controls="app-settings">
+        data-tooltip="Configuración de Desk Bars" aria-label="Configuración de Desk Bars" aria-haspopup="dialog" aria-controls="app-settings">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
           <path d="M10 3h4l.6 2.6 1.8 1 2.6-.7 2 3.4-2 1.8v2l2 1.8-2 3.4-2.6-.7-1.8 1L14 21h-4l-.6-2.6-1.8-1-2.6.7-2-3.4 2-1.8v-2L3 9.1l2-3.4 2.6.7 1.8-1L10 3Z"/>
           <circle cx="12" cy="12" r="3"/>
         </svg>
       </button>
     </div>
-    <button id="library" class="nav-link" data-action="library"><span class="grid-icon" aria-hidden="true"></span>Widget library</button>
+    <button id="library" class="nav-link" data-action="library"><span class="grid-icon" aria-hidden="true"></span>Biblioteca de widgets</button>
     <div class="section-heading">
-      <h2>Your Bars</h2>
-      <button type="button" class="icon-button" data-action="addBar" data-tooltip="Add bar" aria-label="Add bar"><span class="plus-icon" aria-hidden="true"></span></button>
+      <h2>Tus barras</h2>
+      <button type="button" class="icon-button" data-action="addBar" data-tooltip="Agregar barra" aria-label="Agregar barra"><span class="plus-icon" aria-hidden="true"></span></button>
     </div>
-    <nav id="bar-list" class="bar-list" aria-label="Your bars">
+    <nav id="bar-list" class="bar-list" aria-label="Tus barras">
       <div class="bar-list-track">
         <div id="bar-list-highlight" class="bar-list-highlight" aria-hidden="true" hidden><span></span></div>
         <div id="bar-list-rows" class="bar-list-rows"></div>
       </div>
     </nav>
     <footer class="sidebar-footer">
-      <button class="nav-link exit-link" type="button" data-action="quit">Exit</button>
+      <button class="nav-link exit-link" type="button" data-action="quit">Salir</button>
       <span class="app-version" data-app-version></span>
     </footer>
   </aside>
-  <main id="workspace" class="workspace"><p class="quiet">Opening DeskBars…</p></main>
+  <main id="workspace" class="workspace"><p class="quiet">Abriendo Desk Bars…</p></main>
   <div id="dashboard-tooltip" class="dashboard-tooltip" role="tooltip" popover="manual"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog id="app-settings" class="widget-dialog app-settings-dialog" aria-labelledby="app-settings-heading" aria-describedby="app-description">
     <div class="app-about">
       <img src="DeskBarsMark.png" alt="">
-      <div><h2 id="app-settings-heading">DeskBars</h2><span class="app-version" data-app-version></span></div>
+      <div><h2 id="app-settings-heading">Desk Bars</h2><span class="app-version" data-app-version></span></div>
     </div>
-    <p id="app-description">Build desktop bars with widgets for the information you want to keep in view.</p>
+    <p id="app-description">Crea barras de escritorio con widgets para tener a la vista la información que te interesa.</p>
     <div class="app-startup">
       <label class="toggle startup-toggle">
         <input id="start-with-windows" type="checkbox" role="switch" aria-describedby="startup-description" disabled>
-        <span>Start with Windows</span>
+        <span>Iniciar con Windows</span>
       </label>
-      <p id="startup-description">Restore your bars when you sign in.</p>
+      <p id="startup-description">Restaura tus barras al iniciar sesión.</p>
       <p id="startup-error" role="status" hidden></p>
     </div>
     <form method="dialog" class="actions">
-      <button class="button secondary" type="submit" autofocus>Close</button>
+      <button class="button secondary" type="submit" autofocus>Cerrar</button>
     </form>
   </dialog>
   <dialog id="color-picker" class="widget-dialog color-picker" aria-labelledby="color-picker-heading">
     <form novalidate>
       <h2 id="color-picker-heading">Color</h2>
-      <div class="color-picker-plane" data-color-plane tabindex="0" role="group" aria-label="Saturation and brightness. Use the arrow keys to adjust.">
+      <div class="color-picker-plane" data-color-plane tabindex="0" role="group" aria-label="Saturación y brillo. Usa las flechas para ajustar.">
         <span class="color-picker-handle" aria-hidden="true"></span>
       </div>
-      <input class="color-picker-hue" type="range" min="0" max="359" value="0" aria-label="Hue">
-      <div class="swatches color-picker-swatches" role="group" aria-label="Color presets"></div>
-      <label class="field-label" for="color-picker-hex">Hex</label>
+      <input class="color-picker-hue" type="range" min="0" max="359" value="0" aria-label="Tono">
+      <div class="swatches color-picker-swatches" role="group" aria-label="Colores predefinidos"></div>
+      <label class="field-label" for="color-picker-hex">Hexadecimal</label>
       <div class="color-picker-hex-row">
         <span class="color-picker-preview" aria-hidden="true"></span>
         <input class="field widget-text-field" id="color-picker-hex" type="text" aria-describedby="color-picker-error" spellcheck="false" autocomplete="off">
       </div>
       <small id="color-picker-error" class="widget-config-error" role="status"></small>
       <div class="actions">
-        <button class="button ghost" type="button" data-color-cancel>Cancel</button>
-        <button class="button primary" type="submit">Apply</button>
+        <button class="button ghost" type="button" data-color-cancel>Cancelar</button>
+        <button class="button primary" type="submit">Aplicar</button>
       </div>
     </form>
   </dialog>
-  <div id="clock-zone-picker" class="clock-zone-picker" role="dialog" aria-label="Choose a time zone" popover="manual">
-    <input class="field widget-text-field" type="search" aria-label="Search time zones" placeholder="Search cities or time zones…" autocomplete="off">
-    <div role="group" aria-label="Time zones" class="clock-zone-options"></div>
-    <p class="quiet" data-clock-empty hidden>No matching time zones.</p>
+  <div id="clock-zone-picker" class="clock-zone-picker" role="dialog" aria-label="Seleccionar una zona horaria" popover="manual">
+    <input class="field widget-text-field" type="search" aria-label="Buscar zonas horarias" placeholder="Buscar ciudades o zonas horarias…" autocomplete="off">
+    <div role="group" aria-label="Zonas horarias" class="clock-zone-options"></div>
+    <p class="quiet" data-clock-empty hidden>No se encontraron zonas horarias.</p>
   </div>
   <dialog id="remove-bar" class="widget-dialog remove-bar-dialog" role="alertdialog" aria-labelledby="remove-bar-heading" aria-describedby="remove-bar-description">
-    <h2 id="remove-bar-heading">Remove bar?</h2>
-    <p id="remove-bar-description">Remove <strong id="remove-bar-name"></strong> and its saved layout and widget assignments?</p>
+    <h2 id="remove-bar-heading">¿Quitar barra?</h2>
+    <p id="remove-bar-description">¿Quieres quitar <strong id="remove-bar-name"></strong> y borrar su disposición y sus asignaciones de widgets?</p>
     <div class="actions">
-      <button type="button" class="button ghost" data-action="cancelRemoveBar" autofocus>Cancel</button>
-      <button type="button" class="button danger-solid" data-action="confirmRemoveBar">Remove bar</button>
+      <button type="button" class="button ghost" data-action="cancelRemoveBar" autofocus>Cancelar</button>
+      <button type="button" class="button danger-solid" data-action="confirmRemoveBar">Quitar barra</button>
     </div>
   </dialog>
   <dialog id="new-widget" class="widget-dialog" aria-labelledby="new-widget-heading" aria-describedby="new-widget-description">
     <form id="widget-form">
-      <h2 id="new-widget-heading">New widget</h2>
-      <p id="new-widget-description">Creates an editable C# file in the Widgets folder.</p>
-      <label class="field-label" for="widget-name">Name</label>
-      <input class="field widget-text-field" id="widget-name" name="name" type="text" maxlength="50" placeholder="My widget" required>
-      <label class="field-label widget-category-label" for="widget-category">Category <span class="quiet">(optional)</span></label>
-      <input class="field widget-text-field" id="widget-category" name="category" type="text" maxlength="50" placeholder="Other">
+      <h2 id="new-widget-heading">Nuevo widget</h2>
+      <p id="new-widget-description">Crea un archivo C# editable en la carpeta Widgets.</p>
+      <label class="field-label" for="widget-name">Nombre</label>
+      <input class="field widget-text-field" id="widget-name" name="name" type="text" maxlength="50" placeholder="Mi widget" required>
+      <label class="field-label widget-category-label" for="widget-category">Categoría <span class="quiet">(opcional)</span></label>
+      <input class="field widget-text-field" id="widget-category" name="category" type="text" maxlength="50" placeholder="Otros">
       <div class="actions">
-        <button type="button" data-action="cancelWidget" class="button ghost">Cancel</button>
-        <button type="submit" class="button primary">Create widget</button>
+        <button type="button" data-action="cancelWidget" class="button ghost">Cancelar</button>
+        <button type="submit" class="button primary">Crear widget</button>
       </div>
     </form>
   </dialog>
@@ -118,8 +118,8 @@
       <small class="widget-config-error" data-config-error="" role="alert"></small>
       <div class="widget-config-fields"></div>
       <div class="actions">
-        <button type="button" data-action="cancelConfig" class="button ghost">Cancel</button>
-        <button type="submit" class="button primary">Save</button>
+        <button type="button" data-action="cancelConfig" class="button ghost">Cancelar</button>
+        <button type="submit" class="button primary">Guardar</button>
       </div>
     </form>
   </dialog>

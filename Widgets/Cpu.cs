@@ -17,9 +17,9 @@ public sealed class CpuWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Category => "System";
     /// <inheritdoc/>
-    public string Description => "Shows the current processor usage.";
+    public string Description => "Muestra el uso actual del procesador.";
     /// <inheritdoc/>
-    public string Tooltip => "Current CPU usage across all logical processors.";
+    public string Tooltip => "Uso actual de la CPU en todos los procesadores lógicos.";
     /// <inheritdoc/>
     public string Accent => "#95B8FB";
     /// <inheritdoc/>
@@ -38,19 +38,26 @@ public sealed class CpuWidget : IDeskBarsWidget
     public WidgetRefresh Refresh => new(DefaultSeconds: 1, MaximumSeconds: 60);
 
     /// <inheritdoc/>
-    public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+    public async ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (ReadUsage() is not { } percent)
-            return ValueTask.FromResult(new WidgetReading("—", Detail: "Waiting for a CPU usage sample."));
+        var hadBaseline = previousCpu is not null;
+        var usage = ReadUsage();
+        if (!hadBaseline && previousCpu is not null)
+        {
+            await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+            usage = ReadUsage();
+        }
+        if (usage is not { } percent)
+            return new WidgetReading("—", Detail: "No hay una medición disponible del uso de la CPU.");
 
         var processorCount = Environment.ProcessorCount;
-        var detail = $"CPU usage: {percent:0.#}%\nIdle: {100 - percent:0.#}%" +
-            $"\nLogical processors: {processorCount}";
-        return ValueTask.FromResult(new WidgetReading($"{percent:0}%", percent, detail)
+        var detail = $"Uso de CPU: {percent:0.#}%\nInactividad: {100 - percent:0.#}%" +
+            $"\nProcesadores lógicos: {processorCount}";
+        return new WidgetReading($"{percent:0}%", percent, detail)
         {
-            Summary = $"{processorCount} logical processors"
-        });
+            Summary = $"{processorCount} {(processorCount == 1 ? "procesador lógico" : "procesadores lógicos")}"
+        };
     }
 
     /// <summary>Calculates busy CPU time from two consecutive Windows snapshots.</summary>

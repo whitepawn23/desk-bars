@@ -42,10 +42,14 @@ public partial class BarWindow : Window
 
     /// <summary>The bar's offset index among bars using the same placement.</summary>
     internal int Lane { get; set; }
+    internal WidgetNotificationHost Notifications { get; }
+    internal FrameworkElement NotificationFrame => Frame;
+    internal BarPlacement NotificationPlacement => bar.Placement;
 
     /// <summary>Creates a desktop bar connected to its widget catalog and dashboard callbacks.</summary>
     internal BarWindow(BarDefinition bar, WidgetCatalog widgets, Action<BarDefinition> selectBar,
-        Action<BarDefinition> showSettings, Action positionSaved, Action showDockError, Action activitySeen)
+        Action<BarDefinition> showSettings, Action positionSaved, Action showDockError, Action activitySeen,
+        WidgetNotificationHost notifications)
     {
         this.bar = bar;
         this.widgets = widgets;
@@ -54,8 +58,13 @@ public partial class BarWindow : Window
         this.positionSaved = positionSaved;
         this.showDockError = showDockError;
         this.activitySeen = activitySeen;
+        Notifications = notifications;
         InitializeComponent();
-        Title = "Desktop Bars Â· " + bar.Name;
+        LocationChanged += (_, _) => Notifications.Refresh(this);
+        LayoutUpdated += (_, _) => Notifications.Refresh(this);
+        IsVisibleChanged += (_, _) => Notifications.Refresh(this);
+        Closed += (_, _) => Notifications.RemoveBar(this);
+        Title = "Desk Bars · " + bar.DisplayName;
         Configure();
     }
 
@@ -109,7 +118,7 @@ public partial class BarWindow : Window
         {
             Tiles.Children.Add(new TextBlock
             {
-                Text = catalogLoading ? "Loading widgets…" : "No widgets available", Width = vertical ? 100 : 150,
+                Text = catalogLoading ? "Cargando widgets…" : "No hay widgets disponibles", Width = vertical ? 100 : 150,
                 TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
                 Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(7),
                 Opacity = panelStart is null && WidgetMotionLayer.Children.Count > 0 ? 0 : 1
@@ -133,9 +142,10 @@ public partial class BarWindow : Window
     /// <summary>Updates frame and strip appearance without rebuilding widget content.</summary>
     internal void ApplyAppearance()
     {
+        BarScaleTransform.ScaleX = BarScaleTransform.ScaleY = bar.BarScale / 100d;
         BarChrome.Background = bar.ShowBackground ? BarPalette.CreateBrush(bar.BackgroundColor, bar.BackgroundOpacity) : Brushes.Transparent;
-        BarChrome.BorderBrush = bar.ShowBorder ? BarPalette.CreateBrush(bar.BorderColor, bar.BorderOpacity) : Brushes.Transparent;
-        Frame.BorderThickness = BarChrome.BorderThickness = new Thickness(bar.ShowBorder && bar.BorderOpacity > 0 ? 1 : 0);
+        BarChrome.BorderBrush = bar.ShowBorder ? BarPalette.CreateBrush(bar.BorderColor, 100) : Brushes.Transparent;
+        Frame.BorderThickness = BarChrome.BorderThickness = new Thickness(bar.ShowBorder ? 1 : 0);
         LocateOutline.CornerRadius = BarChrome.CornerRadius = new CornerRadius(bar.CornerRadius);
         WidgetView.HorizontalAlignment = vertical ? HorizontalAlignment.Center : bar.Alignment switch
         {
@@ -178,8 +188,10 @@ public partial class BarWindow : Window
     }
 
     /// <summary>Acknowledges activity and opens the link from the current reading when it is HTTPS.</summary>
-    private bool OpenWidgetLink(string widgetId)
+    private bool OpenWidgetLink(string widgetId, string tileId)
     {
+        if (widgetId == TaxCalendarWindow.WidgetId)
+            return TaxCalendarWindow.Open(new WidgetNotificationAnchor(this, tileId), toggle: true);
         MarkActivitySeen(widgetId);
         if (widgets.Read(widgetId).Link is not { IsAbsoluteUri: true, Scheme: "https" } link)
             return false;
@@ -193,6 +205,11 @@ public partial class BarWindow : Window
             return false;
         }
     }
+
+    internal FrameworkElement? FindNotificationAnchor(string widgetId, string tileId) =>
+        IsVisible && tiles.TryGetValue(tileId, out var tile) &&
+        string.Equals(tile.Widget.Id, widgetId, StringComparison.OrdinalIgnoreCase) &&
+        widgetCards.TryGetValue(tileId, out var card) && card.IsVisible && card.IsLoaded ? card : null;
 
     /// <summary>Clears unread activity and refreshes the bar when that state changes.</summary>
     private void MarkActivitySeen(string widgetId)
@@ -227,12 +244,12 @@ public partial class BarWindow : Window
         LiveTooltipIndicator? liveIndicator = null, FrameworkElement? content = null, double? contentWidth = null)
     {
         // The tooltip service otherwise uses the hovered widget as the target when opening the tooltip.
-        ToolTipService.SetPlacementTarget(anchor, Frame);
+        ToolTipService.SetPlacementTarget(anchor, this);
         var tooltip = new ToolTip
         {
             Style = (Style)FindResource(content is not null ? "WidgetToolTip" : showStatus ? "StatusWidgetToolTip" : "BarWidgetToolTip"),
             Content = content is not null ? content : showStatus ? new StatusTooltip(text, null, liveIndicator) : text,
-            PlacementTarget = Frame,
+            PlacementTarget = this,
             Placement = PlacementMode.Custom,
             CustomPopupPlacementCallback = (popup, frame, _) => PlaceWidgetToolTip(anchor, popup, frame)
         };
@@ -255,7 +272,7 @@ public partial class BarWindow : Window
     private CustomPopupPlacement[] PlaceWidgetToolTip(FrameworkElement anchor, Size popup, Size frame)
     {
         const double gap = 4;
-        var start = anchor.TranslatePoint(new Point(0, 0), Frame);
+        var start = anchor.TranslatePoint(new Point(0, 0), this);
         if (vertical)
         {
             var left = new CustomPopupPlacement(new Point(-popup.Width - gap, start.Y), PopupPrimaryAxis.Vertical);
@@ -316,24 +333,31 @@ public partial class BarWindow : Window
     }
 
     /// <summary>Applies published readings to the visuals on this bar.</summary>
-    internal void Display()
+    internal void Display(string? widgetId = null)
     {
         var now = DateTimeOffset.Now;
         foreach (var (id, tile) in tiles)
         {
+            if (widgetId is not null && !string.Equals(tile.Widget.Id, widgetId, StringComparison.OrdinalIgnoreCase)) continue;
             var reading = tile.Clock is { } clock && tile.Widget.Clock is { } readout
                 ? ReadClock(readout, now, clock)
-                : tile.Instance is { } instance ? widgets.ReadBarWidget(bar, instance.Id) : widgets.Read(id);
+                : tile.Instance is { } instance ? ReadConfiguredTile(tile.Widget, instance) : widgets.Read(id);
             DisplayComposedTile(id, tile, reading);
         }
     }
 
-    /// <summary>Refreshes initial loaders between reading ticks without scheduling additional queries.</summary>
+    internal bool HasCompletedReads => tiles.Values.Any(tile =>
+        widgets.HasCompletedRead(bar, tile.Widget.Id, tile.Instance?.Id));
+
+    /// <summary>Refreshes loaders between reading ticks without scheduling additional queries.</summary>
     internal void UpdateLoadingIndicators()
     {
         foreach (var tile in tiles.Values)
         {
-            DisplayComposedTile(TileId(tile.Widget, tile.Clock, tile.Instance), tile, tile.RenderContext!.Reading);
+            var id = TileId(tile.Widget, tile.Clock, tile.Instance);
+            if (tile.RenderContext is { } context &&
+                context.IsLoading != widgets.IsLoading(bar, id, tile.Widget.Id, tile.Instance?.Id))
+                DisplayComposedTile(id, tile, context.Reading);
         }
     }
 
@@ -350,7 +374,7 @@ public partial class BarWindow : Window
         catch (Exception error)
         {
             Debug.WriteLine(error);
-            return new("â€”", Detail: "Time zone unavailable.");
+            return new("â€”", Detail: "Zona horaria no disponible.");
         }
     }
 
@@ -405,9 +429,7 @@ public partial class BarWindow : Window
     {
         var dockDisplay = vertical ? ScreenPlacement.ResolveDockDisplay(bar.DockMonitorId) : null;
         FitWidgetWidths(dockDisplay);
-        var needed = MeasureBar();
-        var targetWidth = ScreenPlacement.Pixels(handle, needed.Width);
-        var targetHeight = ScreenPlacement.Pixels(handle, needed.Height);
+        var (targetWidth, targetHeight) = MeasureWindowInPixels();
         if (vertical)
         {
             UpdateTaskbarOwner(IntPtr.Zero);
@@ -440,7 +462,15 @@ public partial class BarWindow : Window
         reservedDisplayId = null;
     }
 
-    /// <summary>Returns the height the window would use with automatic sizing.</summary>
+    /// <summary>Converts the scaled layout to physical dimensions for Windows placement.</summary>
+    private (int Width, int Height) MeasureWindowInPixels()
+    {
+        var size = MeasureBar();
+        return (ScreenPlacement.Pixels(handle, size.Width * BarScaleTransform.ScaleX),
+            ScreenPlacement.Pixels(handle, size.Height * BarScaleTransform.ScaleY));
+    }
+
+    /// <summary>Returns the unscaled height used by the editor's automatic sizing control.</summary>
     internal int GetAutomaticHeight() => (int)Math.Ceiling(MeasureBar(automaticHeight: true).Height);
 
     /// <summary>Measures the panel independently of the current window bounds.</summary>
@@ -571,7 +601,7 @@ public partial class BarWindow : Window
     }
 
     private sealed record Tile(WidgetInfo Widget, FrameworkElement Panel, ToolTip ToolTip, Button? LinkButton,
-        BarClock? Clock, BarWidgetInstance? Instance, WidgetLoader? Loader,
+        BarClock? Clock, BarWidgetInstance? Instance,
         LiveTooltipIndicator? LiveTooltipIndicator, WidgetTooltipVisual? TooltipVisual,
         WidgetPanelVisual Surface, WidgetRenderState RenderContext);
 

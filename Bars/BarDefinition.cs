@@ -34,7 +34,7 @@ public sealed class BarDefinition : INotifyPropertyChanged
     private string? customName;
     private WidgetAlignment alignment;
     private bool allowTaskbarOverlay = true;
-    private string[] widgetIds = ["cpu", "memory", "download"];
+    private string[] widgetIds = [];
     private bool locked;
     private bool compactWidgets;
     private bool showWidgetSeparators;
@@ -43,9 +43,9 @@ public sealed class BarDefinition : INotifyPropertyChanged
     private string backgroundColor = "#1C222D";
     private string borderColor = "#4C5D74";
     private int backgroundOpacity = 95;
-    private int borderOpacity = 100;
     private int cornerRadius = 4;
     private int? barHeight;
+    private int barScale = 100;
     private bool isLoaded = true;
     /// <summary>The latest measured automatic height retained for the editor while the window is unloaded.</summary>
     internal int LastAutomaticHeight { get; set; } = 80;
@@ -56,6 +56,8 @@ public sealed class BarDefinition : INotifyPropertyChanged
     internal const int MinimumBarHeight = 36;
     /// <summary>The maximum explicit window height selectable by the user.</summary>
     internal const int MaximumBarHeight = 720;
+    internal const int MinimumBarScale = 50;
+    internal const int MaximumBarScale = 150;
 
     /// <summary>The largest supported custom name length.</summary>
     public const int MaxNameLength = 64;
@@ -74,6 +76,8 @@ public sealed class BarDefinition : INotifyPropertyChanged
             Set(ref customName, !string.IsNullOrEmpty(name) && name.Length <= MaxNameLength ? name : null);
         }
     }
+    /// <summary>The name shown in the dashboard and native window titles.</summary>
+    [JsonIgnore] public string DisplayName => Name == $"Bar {Id}" ? $"Barra {Id}" : Name;
     /// <summary>Whether the placement requires a vertical widget strip.</summary>
     [JsonIgnore] public bool IsVertical => Placement is BarPlacement.LeftEdge or BarPlacement.RightEdge;
     /// <summary>The configured desktop placement. Former bottom placements become floating bars.</summary>
@@ -102,8 +106,6 @@ public sealed class BarDefinition : INotifyPropertyChanged
     public string BorderColor { get => borderColor; set => Set(ref borderColor, BarPalette.Normalize(value) ?? borderColor); }
     /// <summary>The background opacity as a percentage.</summary>
     public int BackgroundOpacity { get => backgroundOpacity; set => Set(ref backgroundOpacity, Math.Clamp(value, 0, 100)); }
-    /// <summary>The outline opacity as a percentage.</summary>
-    public int BorderOpacity { get => borderOpacity; set => Set(ref borderOpacity, Math.Clamp(value, 0, 100)); }
     /// <summary>The corner radius in device-independent pixels.</summary>
     public int CornerRadius { get => cornerRadius; set => Set(ref cornerRadius, Math.Clamp(value, 0, 20)); }
     /// <summary>The total height in device-independent pixels, or null for automatic sizing.</summary>
@@ -112,6 +114,13 @@ public sealed class BarDefinition : INotifyPropertyChanged
         get => barHeight;
         set => Set(ref barHeight, value is { } height ? Math.Clamp(height, MinimumBarHeight, MaximumBarHeight) : null);
     }
+    /// <summary>The scale percentage applied to the whole bar.</summary>
+    public int BarScale
+    {
+        get => barScale;
+        set => Set(ref barScale, Math.Clamp(value, MinimumBarScale, MaximumBarScale));
+    }
+
     /// <summary>Explicit scale percentages by widget ID. Missing entries use 100 percent.</summary>
     public Dictionary<string, int> WidgetScales { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Explicit widths in device-independent pixels. Missing entries use the widget's natural width.</summary>

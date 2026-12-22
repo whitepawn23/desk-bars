@@ -18,13 +18,13 @@ internal sealed class FileWidget : IDeskBarsWidget
     {
         this.definition = definition;
         if (definition.Source is null)
-            throw new InvalidDataException("Add a source object with type text, clock, or file.");
+            throw new InvalidDataException("Agrega un objeto source con el tipo text, clock o file.");
 
         switch (definition.Source.Type)
         {
             case "text":
                 if (definition.Source.Value is null)
-                    throw new InvalidDataException("Text widgets need a value.");
+                    throw new InvalidDataException("Los widgets de texto necesitan un valor.");
                 break;
             case "clock":
                 // Validate the selected formats when the catalog discovers the widget.
@@ -35,13 +35,16 @@ internal sealed class FileWidget : IDeskBarsWidget
                 if (string.IsNullOrWhiteSpace(leaf) || leaf != Path.GetFileName(leaf) ||
                     !leaf.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
                     leaf.EndsWith(".widget.json", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("File widgets need a data JSON filename in the Widgets folder.");
+                    throw new InvalidDataException("Los widgets de archivo necesitan el nombre de un JSON de datos en la carpeta Widgets.");
                 dataPath = Path.Combine(Path.GetDirectoryName(path)!, leaf);
                 break;
             default:
-                throw new InvalidDataException("Use text, clock, or file as the source type.");
+                throw new InvalidDataException("Usa text, clock o file como tipo de fuente.");
         }
     }
+
+    /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
 
     /// <inheritdoc/>
     public string Id => definition.Id ?? "";
@@ -50,11 +53,11 @@ internal sealed class FileWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Category => definition.Category ?? "Other";
     /// <inheritdoc/>
-    public string Description => definition.Description ?? $"Displays {Name}.";
+    public string Description => definition.Description ?? $"Muestra {Name}.";
     /// <inheritdoc/>
     public string Tooltip => definition.Tooltip ?? Description;
     /// <inheritdoc/>
-    public string Accent => definition.Color ?? "#82DFC1";
+    public string Accent => BarPalette.Normalize(definition.Color) ?? BarPalette.DefaultAccent;
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 178,
         CompactHeaderWidth: 76, CompactBodyWidth: 104)
@@ -69,7 +72,7 @@ internal sealed class FileWidget : IDeskBarsWidget
     {
         using var stream = OpenSmallJson(path);
         var definition = JsonSerializer.Deserialize<WidgetDocument>(stream, Json) ??
-            throw new InvalidDataException("The widget JSON is empty.");
+            throw new InvalidDataException("El JSON del widget está vacío.");
         return new FileWidget(path, definition);
     }
 
@@ -79,12 +82,13 @@ internal sealed class FileWidget : IDeskBarsWidget
         var source = definition.Source!;
         if (source.Type == "text") return new WidgetReading(source.Value!, source.Percent, source.Detail);
         if (source.Type == "clock") return ClockReading(context.LocalTime.LocalDateTime);
-        if (!File.Exists(dataPath)) return new WidgetReading("—", Detail: $"Waiting for {Path.GetFileName(dataPath)}.");
+        if (!File.Exists(dataPath)) return new WidgetReading("—", Detail: $"Esperando el archivo {Path.GetFileName(dataPath)}.");
 
+        using var request = context.BeginDataRequest();
         using var stream = OpenSmallJson(dataPath!);
         var reading = await JsonSerializer.DeserializeAsync<WidgetReading>(stream, Json, cancellationToken);
         return string.IsNullOrEmpty(reading?.Value)
-            ? new WidgetReading("—", Detail: "The data file needs a value.")
+            ? new WidgetReading("—", Detail: "El archivo de datos necesita un valor.")
             : reading;
     }
 
@@ -101,7 +105,7 @@ internal sealed class FileWidget : IDeskBarsWidget
     {
         var file = new FileInfo(path);
         if (file.Length > MaxBytes || (file.Attributes & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("Use a local JSON file smaller than 64 KB.");
+            throw new InvalidDataException("Usa un archivo JSON local de menos de 64 KB.");
         return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
     }
 

@@ -16,20 +16,23 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
     private static readonly TransMilenioFeed Feed = new();
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "transmilenio";
     /// <inheritdoc/>
     public string Name => "TransMilenio";
     /// <inheritdoc/>
     public string Category => "Mobility";
     /// <inheritdoc/>
-    public string Description => "Next bus at a selected stop, with live predictions or the published timetable.";
+    public string Description => "Muestra el próximo bus en el paradero seleccionado según la predicción en tiempo real o el horario oficial.";
     /// <inheritdoc/>
-    public string Tooltip => "Select a route and boarding point to see the next arrival.";
+    public string Tooltip => "Selecciona una ruta y un paradero para ver la próxima llegada.";
     /// <inheritdoc/>
     public string Accent => "#FFA98F";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 210,
-        CompactHeaderWidth: 118, CompactBodyWidth: 144)
+        CompactHeaderWidth: 118, CompactBodyWidth: 178)
     {
         DetailHeaderWidth = 154,
         DetailHeaderFollowsBodyWidth = true,
@@ -56,26 +59,28 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(30, 30, 300)
     {
-        Options = [new("30", "30 seconds"), new("60", "1 minute"), new("120", "2 minutes"), new("300", "5 minutes")]
+        Options = [new("30", "30 segundos"), new("60", "1 minuto"), new("120", "2 minutos"), new("300", "5 minutos")]
     };
 
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings =>
     [
-        new("timeFormat", "Time format", "24", Required: true)
+        new("timeFormat", "Formato de hora", "24", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
-            Options = [new("24", "24-hour"), new("12", "12-hour (AM/PM)")]
+            Options = [new("24", "24 horas"), new("12", "12 horas (a. m./p. m.)")]
         },
-        new(RouteKey, "Route", Required: true)
+        new(RouteKey, "Ruta", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown, PerInstance = true,
             Lookup = new(null, (_, token) => LoadRoutesAsync(token))
+            { LoadWithContextAsync = (context, _, token) => LoadRoutesAsync(token, context) }
         },
-        new(StopKey, "Stop", Required: true)
+        new(StopKey, "Paradero", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown, PerInstance = true, MaxLength = 64,
-            Lookup = new(RouteKey, LoadStopsAsync)
+            Lookup = new(RouteKey, (route, token) => LoadStopsAsync(route, token))
+            { LoadWithContextAsync = (context, route, token) => LoadStopsAsync(route, token, context) }
         }
     ];
 
@@ -85,25 +90,25 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         var routeId = context.Parameter(RouteKey, "");
         var stopId = context.Parameter(StopKey, "");
         TransMilenioFeed.RouteSchedule? route;
-        try { route = await Feed.GetRouteAsync(routeId, cancellationToken).ConfigureAwait(false); }
+        try { route = await Feed.GetRouteAsync(routeId, cancellationToken, context).ConfigureAwait(false); }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && TransMilenioFeed.IsSourceError(error))
         {
             return new("Sin datos", Detail: "Sin datos en tiempo real ni en el horario publicado.")
             {
                 Status = WidgetReadingStatus.NotLive,
-                CardFooter = "No arrival data available",
-                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+                CardFooter = "Sin datos de llegadas",
+                TooltipFooter = "Fuente: TransMilenio GTFS Realtime · horario oficial GTFS"
             };
         }
         if (route is null || !route.Stops.TryGetValue(stopId, out var stop))
             return new("Sin datos", Detail: "Sin datos para la ruta y el paradero seleccionados.")
             {
                 Status = WidgetReadingStatus.NotLive,
-                CardFooter = "No arrival data available",
-                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+                CardFooter = "Sin datos de llegadas",
+                TooltipFooter = "Fuente: TransMilenio GTFS Realtime · horario oficial GTFS"
             };
 
-        var realtime = await TransMilenioFeed.ReadLiveAsync(route, stopId, context.LocalTime, cancellationToken).ConfigureAwait(false);
+        var realtime = await TransMilenioFeed.ReadLiveAsync(route, stopId, context.LocalTime, cancellationToken, context).ConfigureAwait(false);
         return CreateReading(route, stop, realtime, context.LocalTime, context.Parameter("timeFormat", "24") == "12");
     }
 
@@ -120,8 +125,8 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
             {
                 Title = title,
                 Status = WidgetReadingStatus.NotLive,
-                CardFooter = "No arrival data available",
-                TooltipFooter = "Source: TransMilenio GTFS Realtime · Official GTFS schedule"
+                CardFooter = "Sin datos de llegadas",
+                TooltipFooter = "Fuente: TransMilenio GTFS Realtime · horario oficial GTFS"
             };
 
         var minutes = Math.Max(0, (int)Math.Ceiling((arrival.Value - now).TotalMinutes));
@@ -129,7 +134,7 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         var datePrefix = local.Date == now.ToOffset(TransMilenioFeed.BogotaOffset).Date
             ? "" : local.ToString("ddd ", DisplayCulture);
         var clockFormat = twelveHour ? "h:mm tt" : "HH:mm";
-        var clock = datePrefix + local.ToString(clockFormat, CultureInfo.InvariantCulture);
+        var clock = datePrefix + local.ToString(clockFormat, DisplayCulture);
         var live = realtime.Arrival is not null;
         var status = live ? "En tiempo real" : "Programado";
         var updatedAt = (live ? realtime.UpdatedAt ?? now : now).ToOffset(TransMilenioFeed.BogotaOffset);
@@ -141,22 +146,22 @@ public sealed class TransMilenioWidget : IDeskBarsWidget
         {
             Title = title,
             Status = live ? WidgetReadingStatus.Live : WidgetReadingStatus.NotLive,
-            CardFooter = $"{(live ? "Live data" : "Scheduled")} · Updated {updatedAt:HH:mm}",
-            TooltipFooter = $"Source: {source}"
+            CardFooter = $"{(live ? "En tiempo real" : "Programado")}  · Actualizado {updatedAt:HH:mm}",
+            TooltipFooter = $"Fuente: {source}"
         };
     }
 
     /// <summary>Lists bus routes by their public line code and destination.</summary>
-    private async Task<IReadOnlyList<WidgetSettingOption>> LoadRoutesAsync(CancellationToken token) =>
-        (await Feed.GetCatalogAsync(token).ConfigureAwait(false)).Routes.Values
+    private async Task<IReadOnlyList<WidgetSettingOption>> LoadRoutesAsync(CancellationToken token, WidgetContext context = default) =>
+        (await Feed.GetCatalogAsync(token, context).ConfigureAwait(false)).Routes.Values
             .OrderBy(route => route.Code, StringComparer.OrdinalIgnoreCase).ThenBy(route => route.Destination)
             .Select(route => new WidgetSettingOption(route.Id, route.Id)).ToArray();
 
     /// <summary>Lists only the boarding points that occur in the selected route's trips.</summary>
-    private async Task<IReadOnlyList<WidgetSettingOption>> LoadStopsAsync(string? routeId, CancellationToken token)
+    private async Task<IReadOnlyList<WidgetSettingOption>> LoadStopsAsync(string? routeId, CancellationToken token, WidgetContext context = default)
     {
         if (string.IsNullOrWhiteSpace(routeId)) return [];
-        var route = await Feed.GetRouteAsync(routeId, token).ConfigureAwait(false);
+        var route = await Feed.GetRouteAsync(routeId, token, context).ConfigureAwait(false);
         return route is null ? [] : route.Stops.Values.OrderBy(stop => stop.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(stop => stop.Code).ThenBy(stop => stop.Id)
             .Select(stop => new WidgetSettingOption(stop.Id, route.StopLabel(stop))).ToArray();

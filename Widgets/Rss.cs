@@ -16,7 +16,7 @@ using DesktopBars.WidgetSdk;
 public sealed class RssWidget : IDeskBarsWidget
 {
     private const string DefaultFeedUrl = "https://www.eltiempo.com/rss/colombia.xml";
-    private const string DefaultTitle = "Colombia News";
+    private const string DefaultTitle = "Noticias de Colombia";
     private const int MaxFeedSize = 512 * 1024;
     private static readonly Uri DefaultFeed = new(DefaultFeedUrl);
     private static readonly HttpClient Client = new()
@@ -28,20 +28,23 @@ public sealed class RssWidget : IDeskBarsWidget
     private FeedSnapshot? lastSnapshot;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "colombia-news";
     /// <inheritdoc/>
     public string Name => "RSS";
     /// <inheritdoc/>
     public string Category => "Feeds";
     /// <inheritdoc/>
-    public string Description => "Shows the latest entry from an RSS or Atom feed and flags new entries.";
+    public string Description => "Muestra la última publicación de una fuente RSS o Atom y marca las nuevas.";
     /// <inheritdoc/>
-    public string Tooltip => "Latest entry from your configured feed.";
+    public string Tooltip => "Última publicación de la fuente seleccionada.";
     /// <inheritdoc/>
     public string Accent => "#AEC8FF";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 250,
-        CompactHeaderWidth: 108, CompactBodyWidth: 250)
+        CompactHeaderWidth: 126, CompactBodyWidth: 250)
     {
         DetailHeaderWidth = 158,
         DetailHeaderFollowsBodyWidth = true,
@@ -61,17 +64,17 @@ public sealed class RssWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(DefaultSeconds: 300, MinimumSeconds: 300, MaximumSeconds: 3600)
     {
-        Options = [new("300", "5 minutes"), new("900", "15 minutes"), new("1800", "30 minutes"), new("3600", "1 hour")]
+        Options = [new("300", "5 minutos"), new("900", "15 minutos"), new("1800", "30 minutos"), new("3600", "1 hora")]
     };
 
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("feedUrl", "Feed URL", DefaultFeedUrl, "https://example.com/feed.xml", Required: true)
+        new("feedUrl", "URL de la fuente", DefaultFeedUrl, "https://example.com/feed.xml", Required: true)
         {
             Kind = WidgetSettingKind.Url, MaxLength = 2048
         },
-        new("title", "Bar title", DefaultTitle, Required: true) { MaxLength = 80 }
+        new("title", "Título en la barra", DefaultTitle, Required: true) { MaxLength = 80 }
     ];
 
     /// <inheritdoc/>
@@ -87,13 +90,15 @@ public sealed class RssWidget : IDeskBarsWidget
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             using var response = await Client.GetAsync(feed, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             var snapshot = await ReadFeedAsync(stream, response.RequestMessage?.RequestUri ?? feed, cancellationToken)
                 .ConfigureAwait(false);
             if (snapshot?.Latest is null)
-                return CreateReading(feed, context, lastSnapshot ?? snapshot, "The feed has no readable entries.");
+                return CreateReading(feed, context, lastSnapshot ?? snapshot, "No se encontraron publicaciones que se puedan leer en la fuente.");
 
             lastSnapshot = snapshot;
             return CreateReading(feed, context, snapshot);
@@ -101,7 +106,7 @@ public sealed class RssWidget : IDeskBarsWidget
         catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
             error is HttpRequestException or IOException or XmlException or OperationCanceledException)
         {
-            return CreateReading(feed, context, lastSnapshot, "Could not refresh the feed.");
+            return CreateReading(feed, context, lastSnapshot, "No se pudo actualizar la fuente.");
         }
     }
 
@@ -114,22 +119,22 @@ public sealed class RssWidget : IDeskBarsWidget
         var details = new List<string>();
         if (snapshot?.Latest is { } entry) details.Add(entry.Title);
         if (snapshot?.Latest?.Published is { } published)
-            details.Add(published.ToLocalTime().ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
+            details.Add(published.ToLocalTime().ToString("dd MMM yyyy, HH:mm", CultureInfo.GetCultureInfo("es-CO")));
         if (message is not null) details.Add(message);
         if (snapshot?.Latest is not { } latest)
             return new WidgetReading("—", Detail: string.Join('\n', details))
-            { Title = title, TooltipFooter = $"Source: {source}" };
+            { Title = title, TooltipFooter = $"Fuente: {source}" };
 
-        if (message is not null) details.Add("Showing the last available entry.");
+        if (message is not null) details.Add("Se muestra la última publicación disponible.");
         return new WidgetReading(latest.Title, Detail: string.Join('\n', details))
         {
             Title = title,
             Summary = latest.Published is { } publishedAt ? Age(context.LocalTime - publishedAt) : null,
-            TooltipFooter = $"Source: {source}",
+            TooltipFooter = $"Fuente: {source}",
             Link = latest.Link,
             // Hash the full URL so different feeds have separate baselines without storing their URL in activity history.
             Activity = new WidgetActivity(Hash(feed.AbsoluteUri), Hash(latest.Id), latest.Published ?? context.LocalTime,
-                new WidgetNotification($"New entry · {title}", latest.Title))
+                new WidgetNotification($"Nueva publicación · {title}", latest.Title))
         };
     }
 
@@ -187,7 +192,7 @@ public sealed class RssWidget : IDeskBarsWidget
     /// <summary>Formats the age of a published entry for the compact summary shown in the bar.</summary>
     private static string Age(TimeSpan elapsed) => elapsed.TotalMinutes switch
     {
-        <= 0 => "now",
+        <= 0 => "ahora",
         < 1 => "<1 min",
         < 60 => $"{(int)elapsed.TotalMinutes} min",
         < 1440 => $"{(int)elapsed.TotalHours} h",

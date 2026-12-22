@@ -15,7 +15,7 @@ public sealed class StorageWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Id => "storage";
     /// <inheritdoc/>
-    public string Name => "Drive Storage";
+    public string Name => "Almacenamiento";
     /// <inheritdoc/>
     public string Category => "System";
     /// <inheritdoc/>
@@ -23,9 +23,9 @@ public sealed class StorageWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows used and available space on a selected drive.";
+    public string Description => "Muestra el espacio usado y disponible en la unidad seleccionada.";
     /// <inheritdoc/>
-    public string Tooltip => "Used and available space on the selected drive.";
+    public string Tooltip => "Espacio usado y disponible en la unidad seleccionada.";
     /// <inheritdoc/>
     public string Accent => "#E4EB92";
     /// <inheritdoc/>
@@ -42,7 +42,7 @@ public sealed class StorageWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings =>
     [
-        new(DriveSettingKey, "Drive", SystemDrive, Required: true)
+        new(DriveSettingKey, "Unidad", SystemDrive, Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Lookup = new(null, LoadDriveOptionsAsync)
@@ -72,7 +72,7 @@ public sealed class StorageWidget : IDeskBarsWidget
                 var label = candidate.VolumeLabel;
                 var system = candidate.Name.Equals(SystemDrive, StringComparison.OrdinalIgnoreCase);
                 var description = string.IsNullOrWhiteSpace(label) ? "" : $" · {label}";
-                if (system) description += " · System";
+                if (system) description += " · Sistema";
                 options.Add(new(candidate.Name, letter + description));
             }
             catch (IOException)
@@ -91,16 +91,16 @@ public sealed class StorageWidget : IDeskBarsWidget
     private static WidgetReading ReadDrive(string driveRoot)
     {
         if (!IsDriveRoot(driveRoot))
-            return new("—", Detail: "Choose a drive in the widget library settings.") { Title = "Drive" };
+            return new("—", Detail: "Selecciona una unidad en la configuración de la biblioteca de widgets.") { Title = "Unidad" };
 
         try
         {
             var drive = DriveInfo.GetDrives().FirstOrDefault(candidate =>
                 candidate.Name.Equals(driveRoot, StringComparison.OrdinalIgnoreCase));
             if (drive is null || !drive.IsReady)
-                return new("—", Detail: $"Drive {driveRoot.TrimEnd('\\')} is unavailable.")
+                return new("—", Detail: $"La unidad {driveRoot.TrimEnd('\\')} no está disponible.")
                 {
-                    Title = $"Storage {driveRoot.TrimEnd('\\')}"
+                    Title = $"Unidad {driveRoot.TrimEnd('\\')}"
                 };
 
             var total = drive.TotalSize;
@@ -110,21 +110,21 @@ public sealed class StorageWidget : IDeskBarsWidget
                 var used = Math.Max(0, total - free);
                 var percent = 100d * used / total;
                 const double gibibyte = 1024d * 1024 * 1024;
-                var detail = $"Drive: {drive.Name}\nUsed: {used / gibibyte:0.#} GiB ({percent:0.#}%)" +
-                    $"\nFree: {free / gibibyte:0.#} GiB\nCapacity: {total / gibibyte:0.#} GiB";
+                var detail = $"Unidad: {drive.Name}\nUsado: {used / gibibyte:0.#} GiB ({percent:0.#}%)" +
+                    $"\nLibre: {free / gibibyte:0.#} GiB\nCapacidad: {total / gibibyte:0.#} GiB";
                 return new($"{percent:0}%", percent, detail)
                 {
-                    Title = $"Storage {drive.Name.TrimEnd('\\')}",
-                    Summary = $"{free / gibibyte:0.#} GiB free"
+                    Title = $"Unidad {drive.Name.TrimEnd('\\')}",
+                    Summary = $"{free / gibibyte:0.#} GiB libres"
                 };
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
         }
-        return new("—", Detail: $"Storage statistics are unavailable for {driveRoot.TrimEnd('\\')}.")
+        return new("—", Detail: $"No hay estadísticas de almacenamiento para la unidad {driveRoot.TrimEnd('\\')}.")
         {
-            Title = $"Storage {driveRoot.TrimEnd('\\')}"
+            Title = $"Unidad {driveRoot.TrimEnd('\\')}"
         };
     }
 

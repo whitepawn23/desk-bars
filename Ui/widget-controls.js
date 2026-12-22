@@ -1,10 +1,12 @@
 "use strict";
 
 const configurationControls = (() => {
-  const dialog = document.querySelector("#configure-widget");
-  const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
-  const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-  const dayLabel = new Intl.DateTimeFormat("en", { dateStyle: "full", timeZone: "UTC" });
+  const dialog = document.querySelector("#configure-widget, #tax-settings");
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  const monthFormat = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric", timeZone: "UTC" });
+  const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "UTC" });
+  const dayLabel = new Intl.DateTimeFormat("es-CO", { dateStyle: "full", timeZone: "UTC" });
   let active;
 
   /** Selects the renderer for each declared settings field and attaches its validation message. */
@@ -17,20 +19,21 @@ const configurationControls = (() => {
     const limits = (field.minimum == null ? "" : ' min="' + escape(field.minimum) + '"') +
       (field.maximum == null ? "" : ' max="' + escape(field.maximum) + '"');
     const error = '<small id="' + id + '-error" class="widget-config-error" data-config-error="' + key + '" role="alert"></small>';
-    const kind = field.options?.length && !["dropdown", "datetime", "number", "url"].includes(field.kind)
+    const kind = field.options?.length && !["dropdown", "datetime", "time", "number", "url"].includes(field.kind)
       ? "range" : field.kind;
     const renderControl = fieldRenderers.get(kind) ?? fieldRenderers.get("text");
     const control = renderControl(field, { id, common, name, value, limits });
     if (kind === "range") return control + error + "</div>";
     if (kind === "boolean") return "<div>" + control + error + "</div>";
     const label = '<label class="field-label" id="' + id + '-label" for="' + id + '">' + escape(field.label) +
-      (field.required ? "" : ' <span class="quiet">(optional)</span>') + "</label>";
+      (field.required ? "" : ' <span class="quiet">(opcional)</span>') + "</label>";
     return "<div>" + label + control + error + "</div>";
   }
 
   const fieldRenderers = new Map([
     ["dropdown", (field, { id, common, name, value }) => dropdown(field, id, common, name, value)],
     ["datetime", (field, { id, common, name, value }) => calendar(field, id, common, name, value)],
+    ["time", (field, { id, common, name, value }) => timePicker(field, id, common, name, value)],
     ["number", (field, { common, name, value, limits }) =>
       number(common + name + value + limits + ' step="' + escape(field.step ?? 1) + '"', field.label)],
     ["range", range],
@@ -65,7 +68,7 @@ const configurationControls = (() => {
 
   /** Formats the label shown next to a slider's current value. */
   function rangeCaption(value, unit) {
-    if (unit === "seconds") return value + (Number(value) === 1 ? " second" : " seconds");
+    if (unit === "seconds") return value + (Number(value) === 1 ? " segundo" : " segundos");
     return unit ? value + " " + unit : value;
   }
 
@@ -76,63 +79,135 @@ const configurationControls = (() => {
       '<svg aria-hidden="true" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.25" ' +
       'stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg></button>';
     return '<div class="config-number"><input class="field widget-text-field" type="number"' + attributes +
-      '><div class="config-number-arrows">' + arrow("up", "Increase", "M2 5.5 6 2.5 10 5.5") +
-      arrow("down", "Decrease", "M2 2.5 6 5.5 10 2.5") + "</div></div>";
+      '><div class="config-number-arrows">' + arrow("up", "Aumentar", "M2 5.5 6 2.5 10 5.5") +
+      arrow("down", "Disminuir", "M2 2.5 6 5.5 10 2.5") + "</div></div>";
   }
 
   /** Builds the shared trigger and hidden panel for a dropdown or calendar. */
-  function picker(id, common, value, trigger, panel, role, extra = "") {
+  function picker(id, common, value, trigger, panel, role, extra = "", detail) {
+    const caption = detail ? dropdownDetail(detail, trigger) : trigger;
     return '<div class="config-picker"><button type="button" class="field position-trigger" data-config-picker="' +
       role + '" aria-expanded="false" aria-haspopup="' + (role === "dropdown" ? "listbox" : "dialog") +
       '" aria-controls="' + id + '-panel" aria-labelledby="' + id + '-label ' + id + '-value"' + common + '>' +
-      '<span class="config-picker-value" id="' + id + '-value" data-tooltip="' + trigger + '">' + trigger + "</span>" + extra + "</button>" +
-      value + '<div id="' + id + '-panel" class="position-menu config-picker-panel" hidden' +
-      (role === "calendar" ? ' role="dialog" aria-modal="true" aria-label="Choose date and time"' :
-        ' role="' + (role === "lookup" ? "dialog" : "listbox") + '" aria-labelledby="' + id + '-label"') +
+      '<span class="config-picker-value" id="' + id + '-value" data-tooltip="' + trigger + '">' + caption + "</span>" + extra + "</button>" +
+      value + '<div id="' + id + '-panel" class="position-menu config-picker-panel' +
+      (role === "time" ? ' time-picker-panel" popover="manual"' : '"') + ' hidden' +
+      (role === "calendar" ? ' role="dialog" aria-modal="true" aria-label="Seleccionar fecha y hora"' :
+        ' role="' + (role === "lookup" || role === "time" ? "dialog" : "listbox") + '" aria-labelledby="' + id + '-label"') +
       ">" + panel + "</div></div>";
   }
 
   /** Renders the selectable values for a dropdown field. */
   function dropdown(field, id, common, name, value) {
-    const placeholder = field.placeholder || "Select an option";
+    const placeholder = field.placeholder || "Selecciona una opción";
     const text = field.selectedLabel || field.options.find(option => option.value === field.value)?.label || field.value || placeholder;
     if (field.lookup) {
       return picker(id, common + ' data-choice-lookup data-choice-parent="' + escape(field.lookup.dependsOn) +
         '" data-choice-placeholder="' + escape(placeholder) + '"',
         '<input type="hidden"' + name + value + '>', escape(text),
-        '<input type="search" class="field widget-text-field" data-choice-search placeholder="Search…" aria-label="Search ' +
+        '<input type="search" class="field widget-text-field" data-choice-search placeholder="Buscar…" aria-label="Buscar: ' +
         escape(field.label.toLowerCase()) + ' options" autocomplete="off">' +
         '<div data-choice-list role="listbox" aria-labelledby="' + id + '-label"></div><p class="choice-message quiet" data-choice-message role="status"></p>',
         "lookup", '<span class="position-chevron" aria-hidden="true"></span>');
     }
-    const options = field.required ? field.options : [{ value: "", label: "None" }, ...field.options];
-    return picker(id, common, '<input type="hidden"' + name + value + '>', escape(text), dropdownRows(options, field.value), "dropdown",
-      '<span class="position-chevron" aria-hidden="true"></span>');
+    const options = field.required ? field.options : [{ value: "", label: "Ninguno" }, ...field.options];
+    return picker(id, common, '<input type="hidden"' + name + value + '>', escape(text),
+      dropdownRows(options, field.value, field.detail), "dropdown", '<span class="position-chevron" aria-hidden="true"></span>', field.detail);
+  }
+
+  function dropdownDetail(detail, escapedLabel) {
+    return '<span class="dropdown-detail"><span class="dropdown-detail-title">' + escape(detail.title) +
+      '</span><small>' + escape(detail.subtitle) + '</small><span data-dropdown-label>' + escapedLabel + '</span></span>';
   }
 
   /** Renders a list of static or dynamically loaded choices. */
-  function dropdownRows(options, selected) {
+  function dropdownRows(options, selected, detail) {
     return options.map(option => '<button type="button" class="position-option" role="option" tabindex="-1"' +
       ' data-dropdown-value="' + escape(option.value) + '" aria-selected="' + (option.value === selected) + '">' +
-      escape(option.label) + "</button>").join("");
+      (detail ? dropdownDetail(detail, escape(option.label)) : escape(option.label)) + "</button>").join("");
+  }
+
+  function timePicker(field, id, common, name, value) {
+    function part(key, label, count) {
+      const partId = id + "-" + key;
+      const options = Array.from({ length: count }, (_, index) => {
+        const digits = String(index).padStart(2, "0");
+        return { value: digits, label: digits };
+      });
+      return '<div class="time-picker-part"><span id="' + partId + '-label">' + label + '</span>' +
+        '<button class="field position-trigger" type="button" data-time-part="' + key +
+        '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + partId + '-list" aria-labelledby="' +
+        partId + '-label ' + partId + '-value"><span id="' + partId + '-value" data-time-value>—</span>' +
+        '<span class="position-chevron" aria-hidden="true"></span></button>' +
+        '<div class="time-picker-options" id="' + partId + '-list" role="listbox" aria-labelledby="' +
+        partId + '-label" hidden>' + dropdownRows(options, "") + '</div></div>';
+    }
+    const panel = '<fieldset class="time-picker-fields"><legend>Hora <small>(24 h)</small></legend><div>' +
+      part("hour", "Hora", 24) + part("minute", "Minuto", 60) + '</div></fieldset>' +
+      '<div class="calendar-footer time-picker-footer">' +
+      (field.required ? '' : '<button type="button" class="button ghost" data-time-clear>Borrar</button>') +
+      '<button type="button" class="button ghost" data-time-cancel>Cancelar</button>' +
+      '<button type="button" class="button primary" data-time-apply disabled>Aplicar</button></div>';
+    const icon = '<svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6v4.8l3 1.8"/></svg>' +
+      '<span class="position-chevron" aria-hidden="true"></span>';
+    return picker(id, common, '<input type="hidden"' + name + value + '>', escape(field.value || "Selecciona la hora"),
+      panel, "time", icon);
+  }
+
+  // The hour and minute remain a draft until both are selected and Apply is pressed.
+  function renderTimeDraft() {
+    const { panel, time } = active;
+    for (const part of panel.querySelectorAll("[data-time-part]")) {
+      const choice = time[part.dataset.timePart];
+      part.querySelector("[data-time-value]").textContent = choice || "—";
+      const list = part.nextElementSibling;
+      for (const option of list.querySelectorAll("[data-dropdown-value]"))
+        option.setAttribute("aria-selected", String(option.dataset.dropdownValue === choice));
+    }
+    panel.querySelector("[data-time-apply]").disabled = !time.hour || !time.minute;
+  }
+
+  function closeTimeOptions(returnFocus = false) {
+    const part = active.timePart;
+    if (!part) return;
+    active.timePart = undefined;
+    part.setAttribute("aria-expanded", "false");
+    part.nextElementSibling.hidden = true;
+    positionPopup();
+    if (returnFocus) part.focus({ preventScroll: true });
+  }
+
+  function openTimeOptions(part, last = false) {
+    if (active.timePart === part) {
+      closeTimeOptions(true);
+      return;
+    }
+    closeTimeOptions();
+    active.timePart = part;
+    part.setAttribute("aria-expanded", "true");
+    const list = part.nextElementSibling;
+    list.hidden = false;
+    positionPopup();
+    (list.querySelector('[aria-selected="true"]') ?? (last ? list.lastElementChild : list.firstElementChild)).focus();
   }
 
   /** Renders the calendar and time controls for a date-time field. */
   function calendar(field, id, common, name, value) {
-    const panel = '<div class="calendar-header"><button class="icon-button" type="button" data-calendar-month="-1" aria-label="Previous month">' +
+    const panel = '<div class="calendar-header"><button class="icon-button" type="button" data-calendar-month="-1" aria-label="Mes anterior">' +
       '<span class="control-chevron" aria-hidden="true"></span></button><strong data-calendar-caption aria-live="polite"></strong>' +
-      '<button class="icon-button" type="button" data-calendar-month="1" aria-label="Next month">' +
+      '<button class="icon-button" type="button" data-calendar-month="1" aria-label="Mes siguiente">' +
       '<span class="control-chevron" aria-hidden="true"></span></button></div><div class="calendar-weekdays" aria-hidden="true">' +
-      ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(day => "<span>" + day + "</span>").join("") +
-      '</div><div class="calendar-days" role="group" aria-label="Days"></div>' +
-      '<div class="calendar-time"><span>Time <small>(24 h)</small></span>' +
-      number(' data-calendar-hour min="0" max="23" step="1" required aria-label="Hours"', "hours") +
+      ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map(day => "<span>" + day + "</span>").join("") +
+      '</div><div class="calendar-days" role="group" aria-label="Días"></div>' +
+      '<div class="calendar-time"><span>Hora <small>(24 h)</small></span>' +
+      number(' data-calendar-hour min="0" max="23" step="1" required aria-label="Horas"', "hours") +
       '<span aria-hidden="true">:</span>' +
-      number(' data-calendar-minute min="0" max="59" step="1" required aria-label="Minutes"', "minutes") + "</div>" +
-      '<div class="calendar-footer"><button type="button" class="button ghost" data-calendar-today>Today</button>' +
-      (field.required ? "" : '<button type="button" class="button ghost" data-calendar-clear>Clear</button>') +
-      '<button type="button" class="button ghost" data-calendar-cancel>Cancel</button>' +
-      '<button type="button" class="button primary" data-calendar-apply>Apply</button></div>';
+      number(' data-calendar-minute min="0" max="59" step="1" required aria-label="Minutos"', "minutes") + "</div>" +
+      '<div class="calendar-footer"><button type="button" class="button ghost" data-calendar-today>Hoy</button>' +
+      (field.required ? "" : '<button type="button" class="button ghost" data-calendar-clear>Borrar</button>') +
+      '<button type="button" class="button ghost" data-calendar-cancel>Cancelar</button>' +
+      '<button type="button" class="button primary" data-calendar-apply>Aplicar</button></div>';
     const icon = '<svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">' +
       '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/></svg>';
     return picker(id, common, '<input type="hidden"' + name + value + '>', escape(calendarText(field.value)),
@@ -141,7 +216,7 @@ const configurationControls = (() => {
 
   /** Formats the selected date and time for the calendar trigger. */
   function calendarText(value) {
-    if (!value) return "Select date and time";
+    if (!value) return "Selecciona la fecha y la hora";
     const [date, time] = value.split("T");
     return dateFormat.format(parseDay(date)) + " · " + time;
   }
@@ -200,7 +275,8 @@ const configurationControls = (() => {
     const bounds = trigger.getBoundingClientRect();
     const gap = 6;
     const margin = 8;
-    const width = Math.min(bounds.width, innerWidth - 2 * margin);
+    const time = active.trigger.dataset.configPicker === "time";
+    const width = Math.min(bounds.width, innerWidth - 2 * margin, time ? 284 : Infinity);
     panel.style.width = width + "px";
     panel.style.left = Math.max(margin, Math.min(bounds.left, innerWidth - width - margin)) + "px";
     panel.style.maxHeight = "";
@@ -208,7 +284,10 @@ const configurationControls = (() => {
     const above = bounds.top - gap - margin;
     const preferAbove = panel.offsetHeight > below && above > below;
     const room = preferAbove ? above : below;
-    if (panel.offsetHeight > room) panel.style.maxHeight = Math.max(120, room) + "px";
+    if (panel.offsetHeight > room) {
+      const maxHeight = time ? innerHeight - 2 * margin : Math.max(panel.hasAttribute("popover") ? 0 : 120, room);
+      panel.style.maxHeight = maxHeight + "px";
+    }
     const y = preferAbove ? bounds.top - gap - panel.offsetHeight : bounds.bottom + gap;
     panel.style.top = Math.max(margin, Math.min(y, innerHeight - panel.offsetHeight - margin)) + "px";
   }
@@ -216,9 +295,11 @@ const configurationControls = (() => {
   /** Dismisses the active picker and optionally restores trigger focus. */
   function closePopup(returnFocus = false) {
     if (!active) return;
+    closeTimeOptions();
     const { trigger, panel } = active;
     active = undefined;
     trigger.setAttribute("aria-expanded", "false");
+    if (panel.hasAttribute("popover")) panel.hidePopover();
     panel.hidden = true;
     if (returnFocus) trigger.focus({ preventScroll: true });
   }
@@ -236,6 +317,7 @@ const configurationControls = (() => {
     active = { trigger, panel, field };
     trigger.setAttribute("aria-expanded", "true");
     panel.hidden = false;
+    if (panel.hasAttribute("popover")) panel.showPopover();
     if (trigger.dataset.configPicker === "calendar") {
       const [date, time] = field.value.split("T");
       const initial = date ? parseDay(date) : today();
@@ -244,14 +326,19 @@ const configurationControls = (() => {
       panel.querySelector("[data-calendar-hour]").value = hours;
       panel.querySelector("[data-calendar-minute]").value = minutes;
       showMonth(initial, false);
+    } else if (trigger.dataset.configPicker === "time") {
+      const [hour, minute] = field.value.split(":");
+      active.time = { hour, minute };
+      renderTimeDraft();
     }
+    trigger.dispatchEvent(new Event("widgetpickeropen"));
     positionPopup();
     if (trigger.hasAttribute("data-choice-lookup")) {
       panel.querySelector("[data-choice-search]").focus({ preventScroll: true });
       requestChoices(trigger);
       return;
     }
-    (panel.querySelector('[aria-selected="true"], [tabindex="0"]') ?? panel.querySelector("button"))?.focus();
+    (panel.querySelector('[aria-selected="true"]:not(:disabled), [tabindex="0"]') ?? panel.querySelector("button:not(:disabled)"))?.focus();
   }
 
   /** Loads choices for what the form currently has selected in the parent field. */
@@ -262,7 +349,7 @@ const configurationControls = (() => {
     if (trigger.dataset.choicesLoaded === dependency) return;
     panel.querySelector("[data-choice-list]").replaceChildren();
     panel.querySelector("[data-choice-message]").textContent =
-      parentKey && !dependency ? "Select the previous option first." : "Loading options…";
+      parentKey && !dependency ? "Elige primero la opción anterior." : "Cargando opciones…";
     if (parentKey && !dependency) return;
     trigger.dispatchEvent(new CustomEvent("loadwidgetchoices", { bubbles: true, detail: { dependency } }));
   }
@@ -276,7 +363,8 @@ const configurationControls = (() => {
   /** Updates long captions while keeping the full text accessible on hover. */
   function setCaption(trigger, label) {
     const caption = trigger.querySelector(".config-picker-value");
-    caption.textContent = label;
+    const value = caption.querySelector("[data-dropdown-label]") ?? caption;
+    value.textContent = label;
     caption.dataset.tooltip = label;
   }
 
@@ -288,7 +376,7 @@ const configurationControls = (() => {
     const selected = options.find(option => option.value === value);
     if (selected) setCaption(trigger, selected.label);
     panel.querySelector("[data-choice-list]").innerHTML = dropdownRows(options, value);
-    panel.querySelector("[data-choice-message]").textContent = error ?? (options.length ? "" : "No options available.");
+    panel.querySelector("[data-choice-message]").textContent = error ?? (options.length ? "" : "No hay opciones disponibles.");
     if (!error) trigger.dataset.choicesLoaded = dependency;
     if (options.length) filterChoices(panel);
     if (active?.trigger === trigger) positionPopup();
@@ -304,7 +392,7 @@ const configurationControls = (() => {
       option.hidden = !terms.every(term => label.includes(term));
     }
     if (options.length)
-      panel.querySelector("[data-choice-message]").textContent = options.some(option => !option.hidden) ? "" : "No matches.";
+      panel.querySelector("[data-choice-message]").textContent = options.some(option => !option.hidden) ? "" : "No se encontraron resultados.";
   }
 
   /** Stores the selected picker value and notifies the configuration form. */
@@ -315,11 +403,13 @@ const configurationControls = (() => {
     setCaption(trigger, label);
     for (const option of panel.querySelectorAll("[data-dropdown-value]"))
       option.setAttribute("aria-selected", String(option.dataset.dropdownValue === value));
-    const dependents = changed ? trigger.closest("form").querySelectorAll('[data-choice-parent="' + CSS.escape(trigger.dataset.configKey) + '"]') : [];
+    const dependents = changed
+      ? trigger.closest("form")?.querySelectorAll('[data-choice-parent="' + CSS.escape(trigger.dataset.configKey) + '"]') ?? []
+      : [];
     for (const dependent of dependents) {
       const container = dependent.closest(".config-picker");
       container.querySelector('input[type="hidden"]').value = "";
-      setCaption(dependent, dependent.dataset.choicePlaceholder || "Select an option");
+      setCaption(dependent, dependent.dataset.choicePlaceholder || "Selecciona una opción");
       container.querySelector("[data-choice-search]").value = "";
       delete dependent.dataset.choicesLoaded;
     }
@@ -352,9 +442,28 @@ const configurationControls = (() => {
     }
     if (!active?.panel.contains(button)) return;
     const panel = active.panel;
+    if (active.time) {
+      if (button.hasAttribute("data-time-part")) openTimeOptions(button);
+      else if (active.timePart?.nextElementSibling.contains(button)) {
+        active.time[active.timePart.dataset.timePart] = button.dataset.dropdownValue;
+        renderTimeDraft();
+        closeTimeOptions(true);
+      } else if (button.hasAttribute("data-time-clear")) setValue("", "Selecciona la hora");
+      else if (button.hasAttribute("data-time-cancel")) closePopup(true);
+      else if (button.hasAttribute("data-time-apply")) {
+        const value = active.time.hour + ":" + active.time.minute;
+        setValue(value, value);
+      }
+      return;
+    }
     if (button.hasAttribute("data-dropdown-value")) {
       const value = button.dataset.dropdownValue;
-      setValue(value, value ? button.textContent : "Select an option");
+      if (panel.hasAttribute("data-confirm-choices")) {
+        active.trigger.dispatchEvent(new CustomEvent("widgetchoice", { detail: value }));
+        return;
+      }
+      const label = button.querySelector("[data-dropdown-label]")?.textContent ?? button.textContent;
+      setValue(value, value ? label : "Selecciona una opción");
     } else if (button.dataset.calendarMonth) {
       showMonth(moveMonth(parseDay(panel.dataset.month), Number(button.dataset.calendarMonth)), false);
     } else if (button.dataset.calendarDay) {
@@ -364,7 +473,7 @@ const configurationControls = (() => {
       panel.dataset.selectedDay = isoDay(today());
       showMonth(today(), true);
     } else if (button.hasAttribute("data-calendar-clear")) {
-      setValue("", "Select date and time");
+      setValue("", "Selecciona la fecha y la hora");
     } else if (button.hasAttribute("data-calendar-cancel")) {
       closePopup(true);
     } else if (button.hasAttribute("data-calendar-apply")) {
@@ -382,7 +491,8 @@ const configurationControls = (() => {
     if (key === "Escape" && active) {
       event.preventDefault();
       event.stopPropagation();
-      closePopup(true);
+      if (active.timePart) closeTimeOptions(true);
+      else closePopup(true);
       return;
     }
     if (key === "Tab" && calendarOpen()) {
@@ -402,6 +512,11 @@ const configurationControls = (() => {
       return;
     }
     if (!active?.panel.contains(target)) return;
+    if (target.hasAttribute("data-time-part") && (key === "ArrowDown" || key === "ArrowUp")) {
+      event.preventDefault();
+      openTimeOptions(target, key === "ArrowUp");
+      return;
+    }
     if (key === "Enter" && target.matches("[data-calendar-hour], [data-calendar-minute]")) {
       event.preventDefault();
       active.panel.querySelector("[data-calendar-apply]").click();
@@ -416,7 +531,7 @@ const configurationControls = (() => {
     }
     if (target.matches("[data-dropdown-value]") && ["ArrowUp", "ArrowDown", "Home", "End"].includes(key)) {
       event.preventDefault();
-      const options = [...target.parentElement.children].filter(option => !option.hidden);
+      const options = [...target.parentElement.children].filter(option => !option.hidden && !option.disabled);
       const index = options.indexOf(target);
       const next = key === "Home" ? 0 : key === "End" ? options.length - 1 :
         Math.max(0, Math.min(options.length - 1, index + (key === "ArrowDown" ? 1 : -1)));
@@ -456,6 +571,8 @@ const configurationControls = (() => {
     event.stopPropagation();
   }, true);
   document.addEventListener("focusin", event => {
+    const part = active?.timePart;
+    if (part && !part.parentElement.contains(event.target)) closeTimeOptions();
     if (!active || active.panel.contains(event.target)) return;
     if (calendarOpen() && dialog.contains(event.target))
       (active.panel.querySelector('[tabindex="0"]') ?? active.panel.querySelector("button")).focus({ preventScroll: true });
@@ -463,7 +580,9 @@ const configurationControls = (() => {
       closePopup();
   });
   dialog.addEventListener("close", () => closePopup());
-  document.addEventListener("scroll", positionPopup, true);
+  document.addEventListener("scroll", event => {
+    if (!active?.time || !active.panel.contains(event.target)) positionPopup();
+  }, true);
   window.addEventListener("resize", positionPopup);
 
   document.addEventListener("input", event => {
@@ -484,5 +603,9 @@ const configurationControls = (() => {
     field.closest(".widget-config-range").querySelector("output").textContent = caption;
     if (option) field.nextElementSibling.value = option.value;
   });
-  return { render, setChoices, requestChoices, choiceDependency };
+  function dismiss(trigger) {
+    if (active?.trigger === trigger) closePopup(true);
+  }
+
+  return { render, setChoices, requestChoices, choiceDependency, dismiss };
 })();

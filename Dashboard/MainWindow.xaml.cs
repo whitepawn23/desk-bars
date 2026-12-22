@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using DesktopBars.WidgetSdk;
 
 namespace DesktopBars;
 
@@ -17,6 +18,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer taskbarTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(75) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly WidgetCatalog widgets = new();
+    private readonly WidgetNotificationHost notifications;
+    private readonly TaxReminderHistory taxReminderHistory = TaxCalendarWindow.CreateReminderHistory();
     private BarDefinition? selected;
     private int nextId;
     private string? notice;
@@ -31,6 +34,17 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        notifications = new WidgetNotificationHost(
+            id => widgets.Available.FirstOrDefault(widget => string.Equals(widget.Id, id, StringComparison.OrdinalIgnoreCase)),
+            id => windows.OrderBy(pair => pair.Key.Id).Select(pair => new WidgetNotificationAnchor(pair.Value, id)));
+        TaxCalendarWindow.RegisterNotificationActions(notifications);
+        TaxCalendarWindow.ScheduleSaved += OnTaxScheduleSaved;
+        TaxCalendarWindow.InventoryRequestScope = widgets.TileRequestScope(null, TaxCalendarWindow.WidgetId);
+        widgets.BarNotification += (id, bar, instance, reading) =>
+        {
+            if (windows.TryGetValue(bar, out var window))
+                ForwardNotification(id, reading, new WidgetNotificationAnchor(window, $"{id}:{instance}"));
+        };
         editor = new EditorBridge(Editor, OnEditorCommand, ShowEditorError);
         saveTimer.Tick += (_, _) =>
         {
@@ -40,6 +54,7 @@ public partial class MainWindow : Window
         Loaded += Start;
         timer.Tick += (_, _) => RefreshReadings();
         loadingTimer.Tick += (_, _) => RefreshLoadingIndicators();
+        widgets.LoadingWorkStarted += QueueLoadingIndicators;
         taskbarTimer.Tick += (_, _) => RestoreTaskbarOverlays();
     }
 
@@ -64,6 +79,7 @@ public partial class MainWindow : Window
         ScreenPlacement.RefreshDisplays();
         var settings = settingsStore.Load();
         var clocksImported = ImportClockAssignments(settings);
+        var exchangeRatesImported = ImportExchangeRateAssignments(settings);
         nextId = settings.Bars.Select(bar => bar.Id).DefaultIfEmpty().Max() + 1;
         widgets.DisabledIds.UnionWith(settings.DisabledWidgets);
         if (settings.WidgetSettings is { } savedSettings)
@@ -81,7 +97,7 @@ public partial class MainWindow : Window
         if (exiting) return;
 
         catalogReady = true;
-        if (ImportBarWidgetSettings() || clocksImported) ScheduleSave();
+        if (ImportBarWidgetSettings() || clocksImported || exchangeRatesImported) ScheduleSave();
         foreach (var window in windows.Values) window.SetCatalogLoading(false);
         PostState();
         RefreshReadings();
@@ -107,7 +123,7 @@ public partial class MainWindow : Window
     private bool ImportBarWidgetSettings()
     {
         var imported = false;
-        foreach (var widget in widgets.Items.Where(widget => widget.SettingsPerBar))
+        foreach (var widget in widgets.Items.Where(widget => widget.SettingsPerBar && widget.Id != ExchangeRateWidgetId))
         {
             if (!widgets.Settings.TryGetValue(widget.Id, out var saved)) continue;
             var fields = widget.Settings.Where(field => field.PerInstance).ToArray();
@@ -143,7 +159,7 @@ public partial class MainWindow : Window
     private void CreateBarWindow(BarDefinition bar, bool animate = false)
     {
         if (windows.ContainsKey(bar)) return;
-        var window = new BarWindow(bar, widgets, SelectBar, FocusSettings, PositionSaved, ShowDockError, ScheduleSave);
+        var window = new BarWindow(bar, widgets, SelectBar, FocusSettings, PositionSaved, ShowDockError, ScheduleSave, notifications);
         window.SetCatalogLoading(!catalogReady);
         windows.Add(bar, window);
         window.Closed += (_, _) => RestoreClosedBar(bar, window);
@@ -172,10 +188,10 @@ public partial class MainWindow : Window
         }));
     }
 
-    /// <summary>Creates a floating bar with the default assignments and selects it.</summary>
+    /// <summary>Creates an empty floating bar and selects it.</summary>
     private void AddBar()
     {
-        var bar = new BarDefinition { Id = nextId++, Placement = BarPlacement.Floating, WidgetIds = ["cpu", "memory"] };
+        var bar = new BarDefinition { Id = nextId++, Placement = BarPlacement.Floating };
         OpenBar(bar, animate: true);
         selected = bar;
         ArrangeBars();
@@ -201,6 +217,8 @@ public partial class MainWindow : Window
         if (!windows.TryGetValue(bar, out var window)) return;
         bar.LastAutomaticHeight = window.GetAutomaticHeight();
         windows.Remove(bar);
+        widgets.ForgetTileRequests(bar);
+        notifications.RemoveBar(window);
         if (windows.Count == 0) StopTaskbarMonitoring();
         if (animate) window.AnimateExit();
         else window.Close();
@@ -214,24 +232,57 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Refreshes the library, schedules readings for visible widgets, and renders the published values.</summary>
-    private void RefreshReadings()
+    private void RefreshReadings(bool refreshCatalog = true)
     {
         trayIcon?.EnsureVisible();
-        if (widgets.Refresh())
+        if (refreshCatalog && widgets.Refresh())
         {
             ReconfigureBars();
             PostState();
         }
         var loadedBars = bars.Where(bar => bar.IsLoaded).ToArray();
         widgets.PollBarWidgets(loadedBars);
-        if (windows.Count == 0) return;
-
         var visible = loadedBars.SelectMany(bar => bar.WidgetIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (widgets.Poll(visible,
-            notification => trayIcon?.Notify(notification.Title, notification.Message)))
+        var taxWidgetActive = visible.Contains(TaxCalendarWindow.WidgetId, StringComparer.OrdinalIgnoreCase) &&
+            widgets.Available.Any(widget => widget.Id == TaxCalendarWindow.WidgetId);
+        TimeSpan? taxSyncInterval = taxWidgetActive && int.TryParse(
+            widgets.GetSettings(TaxCalendarWindow.WidgetId).GetValueOrDefault(TaxSystemCalendarUpdate.SyncIntervalKey), out var minutes)
+            ? TimeSpan.FromMinutes(minutes) : null;
+        widgets.TrackLoading(TaxCalendarWindow.WidgetId, TaxCalendarWindow.SetPreloadEnabled(taxWidgetActive, taxSyncInterval));
+        if (windows.Count == 0) return;
+        if (widgets.Poll(visible, (id, reading) => ForwardNotification(id, reading),
+            (id, activity, delivered) => notifications.Enqueue(id, activity.Notification,
+                activity: (activity.Scope, activity.Id), delivered: delivered)))
             ScheduleSave();
         foreach (var window in windows.Values) window.Display();
-        if (widgets.HasPendingFirstReads && !loadingTimer.IsEnabled) loadingTimer.Start();
+        notifications.RetryPending();
+        if (!loadingTimer.IsEnabled && (widgets.HasPendingLoads || windows.Values.Any(window => window.HasCompletedReads))) loadingTimer.Start();
+    }
+
+    private void QueueLoadingIndicators()
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+        {
+            if (exiting || windows.Count == 0) return;
+            loadingTimer.Start();
+            foreach (var window in windows.Values) window.UpdateLoadingIndicators();
+        }));
+    }
+
+    private void ForwardNotification(string id, WidgetReading reading, WidgetNotificationAnchor? source = null)
+    {
+        if (reading.NotificationItems is { } items)
+        {
+            if (id == TaxCalendarWindow.WidgetId)
+            {
+                var (notice, selected) = taxReminderHistory.Prepare(reading.Notification, items, notifications.RetainedItems(id, source));
+                notifications.UpdateItems(id, notice, selected, source, taxReminderHistory.Record, taxReminderHistory.IsCurrent);
+            }
+            else notifications.UpdateItems(id, reading.Notification, items, source);
+        }
+        else if (reading.Notification is { } notice)
+            notifications.Enqueue(id, notice, source);
     }
 
     /// <summary>Repairs taskbar z-order independently of widget polling.</summary>
@@ -249,11 +300,38 @@ public partial class MainWindow : Window
         taskbarEvents = null;
     }
 
+    private bool HasVisibleTaxCalendar => windows.Keys.Any(bar =>
+        bar.WidgetIds.Contains(TaxCalendarWindow.WidgetId, StringComparer.OrdinalIgnoreCase));
+
+    private void OnTaxScheduleSaved()
+    {
+        if (exiting || !HasVisibleTaxCalendar || !widgets.RequestReading(TaxCalendarWindow.WidgetId)) return;
+        PollTaxCalendarReading();
+        loadingTimer.Start();
+    }
+
+    private void PollTaxCalendarReading()
+    {
+        if (widgets.Poll([TaxCalendarWindow.WidgetId], (id, reading) => ForwardNotification(id, reading),
+            (id, activity, delivered) => notifications.Enqueue(id, activity.Notification,
+                activity: (activity.Scope, activity.Id), delivered: delivered)))
+            ScheduleSave();
+        foreach (var window in windows.Values) window.Display(TaxCalendarWindow.WidgetId);
+    }
+
     /// <summary>Updates the loading visuals without changing widget polling intervals.</summary>
     private void RefreshLoadingIndicators()
     {
+        var refreshingCalendar = widgets.HasRequestedRead(TaxCalendarWindow.WidgetId) && HasVisibleTaxCalendar;
+        if (refreshingCalendar && windows.Keys.Any(bar => widgets.HasCompletedRead(bar, TaxCalendarWindow.WidgetId, null)))
+            PollTaxCalendarReading();
+        if (windows.Values.Any(window => window.HasCompletedReads))
+        {
+            RefreshReadings(refreshCatalog: false);
+            return;
+        }
         foreach (var window in windows.Values) window.UpdateLoadingIndicators();
-        if (!widgets.HasPendingFirstReads) loadingTimer.Stop();
+        if (!refreshingCalendar && !widgets.HasPendingLoads) loadingTimer.Stop();
     }
 
     /// <summary>Rebuilds each bar after the set of available widgets changes.</summary>
@@ -273,6 +351,7 @@ public partial class MainWindow : Window
         if (enabled) widgets.DisabledIds.Remove(id!);
         else widgets.DisabledIds.Add(id!);
         ReconfigureBars();
+        if (id == TaxCalendarWindow.WidgetId) RefreshReadings();
         ScheduleSave();
     }
 
@@ -334,7 +413,7 @@ public partial class MainWindow : Window
         }
         if (args.PropertyName == nameof(BarDefinition.Name))
         {
-            window.Title = "Desktop Bars · " + bar.Name;
+            window.Title = "Desk Bars · " + bar.DisplayName;
             ScheduleSave();
             PostState();
             return;
@@ -342,7 +421,7 @@ public partial class MainWindow : Window
         if (args.PropertyName is nameof(BarDefinition.WidgetIds) or nameof(BarDefinition.WidgetInstances) or nameof(BarDefinition.Placement) or
             nameof(BarDefinition.Locked) or nameof(BarDefinition.CompactWidgets) or nameof(BarDefinition.ShowWidgetSeparators))
             window.Configure(retainTiles: args.PropertyName is nameof(BarDefinition.WidgetIds) or nameof(BarDefinition.WidgetInstances));
-        else if (args.PropertyName == nameof(BarDefinition.DockMonitorId))
+        else if (args.PropertyName is nameof(BarDefinition.DockMonitorId) or nameof(BarDefinition.BarScale))
             window.RefreshDisplayPlacement();
         else
         {
@@ -350,7 +429,8 @@ public partial class MainWindow : Window
             window.RequestPosition();
         }
         if (args.PropertyName == nameof(BarDefinition.Placement)) ArrangeBars();
-        window.Display();
+        if (args.PropertyName == nameof(BarDefinition.WidgetIds)) RefreshReadings();
+        else window.Display();
         ScheduleSave();
     }
 
@@ -412,7 +492,7 @@ public partial class MainWindow : Window
     /// <summary>Displays the notice used when Windows cannot reserve a desktop edge.</summary>
     private void ShowDockError()
     {
-        notice = "Windows could not reserve this edge. The bar is floating.";
+        notice = "Windows no pudo reservar este borde. La barra quedó flotante.";
         PostState();
     }
 
@@ -427,7 +507,7 @@ public partial class MainWindow : Window
     private void SaveBars()
     {
         if (settingsStore.TrySave(new(bars, widgets.DisabledIds.ToArray(), widgets.Settings, widgets.ActivityStates))) return;
-        notice = "Could not save your bar settings.";
+        notice = "No se pudo guardar la configuración de las barras.";
         PostState();
     }
 
@@ -449,7 +529,7 @@ public partial class MainWindow : Window
         if (trayIcon?.EnsureVisible() == true) Hide();
         else
         {
-            notice = "The notification area is unavailable. Use Exit to close DeskBars.";
+            notice = "El área de notificación no está disponible. Usa Salir para cerrar Desk Bars.";
             PostState();
         }
     }
@@ -463,6 +543,10 @@ public partial class MainWindow : Window
         timer.Stop();
         loadingTimer.Stop();
         StopTaskbarMonitoring();
+        notifications.Dispose();
+        TaxCalendarWindow.ScheduleSaved -= OnTaxScheduleSaved;
+        TaxCalendarWindow.SetPreloadEnabled(false);
+        TaxCalendarWindow.InventoryRequestScope = null;
         saveTimer.Stop();
         SaveBars();
         foreach (var window in windows.Values) window.Close();

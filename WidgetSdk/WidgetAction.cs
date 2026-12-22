@@ -6,9 +6,10 @@ namespace DesktopBars.WidgetSdk;
 /// <param name="RetryLabel">The label used to run the action again.</param>
 public sealed record WidgetAction(
     Func<IProgress<WidgetActionProgress>, CancellationToken, Task<WidgetActionResult>> RunAsync,
-    WidgetGauge? Gauge = null, string RetryLabel = "Run again")
+    WidgetGauge? Gauge = null, string RetryLabel = "Volver a ejecutar")
 {
     /// <summary>An optional operation that receives validated settings when the user activates the widget.</summary>
+    /// <remarks>Prefer this delegate for actions that report data requests. The context refers to the assigned tile, and the progress reporter belongs to the action popup.</remarks>
     public Func<WidgetContext, IProgress<WidgetActionProgress>, CancellationToken, Task<WidgetActionResult>>? RunWithContextAsync { get; init; }
 
     /// <summary>Result labels to display in order while their measurements are pending.</summary>

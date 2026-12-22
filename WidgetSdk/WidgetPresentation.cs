@@ -33,12 +33,12 @@ public sealed record WidgetTooltipLayout(double Width, WidgetSectionLayout Body,
     {
         if (!double.IsFinite(Width) || Width <= 0 || Width > 2000 || Body is null ||
             !double.IsFinite(Body.Width) || Body.Width <= 0 || Body.Width > Width || Body.Content is null)
-            throw new ArgumentException("A tooltip needs a body and a width from 1 to 2000 pixels.");
+            throw new ArgumentException("La información emergente necesita contenido y un ancho de 1 a 2000 píxeles.");
         if (Footer is { } footer && (!double.IsFinite(footer.Width) || footer.Width <= 0 || footer.Width > Width || footer.Content is null))
-            throw new ArgumentException("A tooltip footer needs a content factory and a width within the tooltip width.");
+            throw new ArgumentException("El pie de la información emergente necesita una función de contenido y un ancho que quepa en el cuadro.");
         foreach (var indicator in Indicators)
             if (indicator.Region == WidgetRegion.Header || indicator.Region == WidgetRegion.Footer && Footer is null)
-                throw new ArgumentException($"The {indicator.Region} region is not declared by this tooltip.");
+                throw new ArgumentException($"La información emergente no declara la región {indicator.Region}.");
     }
 }
 
@@ -82,13 +82,13 @@ public sealed record WidgetPanelLayout(WidgetSectionLayout? Header, WidgetSectio
     public void Validate()
     {
         if (Header is null && Body is null && Footer is null)
-            throw new ArgumentException("A widget presentation must declare at least one content region.");
+            throw new ArgumentException("La vista de un widget debe declarar al menos una región de contenido.");
         foreach (var section in new[] { Header, Body, Footer }.Where(section => section is not null))
             if (!double.IsFinite(section!.Width) || section.Width <= 0 || section.Width > 2000 || section.Content is null)
-                throw new ArgumentException("Each widget region needs a content factory and a width from 1 to 2000 pixels.");
+                throw new ArgumentException("Cada región del widget necesita una función de contenido y un ancho de 1 a 2000 píxeles.");
         foreach (var indicator in Indicators)
             if (GetSection(indicator.Region) is null)
-                throw new ArgumentException($"The {indicator.Region} region is required by a widget indicator.");
+                throw new ArgumentException($"Un indicador del widget requiere la región {indicator.Region}.");
     }
 
     /// <summary>Returns the section addressed by a region identifier.</summary>
@@ -167,6 +167,7 @@ public enum WidgetAnchor
 }
 
 /// <summary>Read-only live values available while a widget constructs its WPF regions.</summary>
+/// <remarks>Region factories run on the UI thread. Build presentation there and use change notifications to refresh it. Leave source retrieval to the widget's reading or action.</remarks>
 public interface IWidgetRenderContext : INotifyPropertyChanged
 {
     /// <summary>The widget's configured display name.</summary>

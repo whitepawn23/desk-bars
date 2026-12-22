@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DeskBars.Widgets;
 
@@ -14,6 +17,7 @@ internal sealed class PerformanceCounterSampler : IDisposable
     private nint buffer;
     private uint capacity;
     private bool primed;
+    private bool awaitingSample;
 
     /// <summary>Opens a query using the English counter path on any Windows display language.</summary>
     internal PerformanceCounterSampler(string path)
@@ -31,9 +35,19 @@ internal sealed class PerformanceCounterSampler : IDisposable
         }
     }
 
-    /// <summary>Yields valid instance values after the query has collected its initial sample.</summary>
-    internal IEnumerable<(string Name, double Value)> Read()
+    /// <summary>Collects the pair of samples needed to establish a rate on a fresh counter.</summary>
+    internal async ValueTask<(string Name, double Value)[]> ReadAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        var samples = Read().ToArray();
+        if (!awaitingSample) return samples;
+        await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+        return Read().ToArray();
+    }
+
+    private IEnumerable<(string Name, double Value)> Read()
+    {
+        awaitingSample = false;
         if (query == 0 || counter == 0) yield break;
         if (PdhCollectQueryData(query) != 0)
         {
@@ -43,6 +57,7 @@ internal sealed class PerformanceCounterSampler : IDisposable
         if (!primed)
         {
             primed = true;
+            awaitingSample = true;
             yield break;
         }
 

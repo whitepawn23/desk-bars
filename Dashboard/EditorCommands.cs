@@ -17,9 +17,9 @@ public partial class MainWindow
         {
             case "ready": break;
             case "addBar" when catalogReady: AddBar(); break;
-            case "addBar": notice = "The widget library is still loading."; break;
+            case "addBar": notice = "La biblioteca de widgets todavía está cargando."; break;
             case "renameBar" when bar is not null && String(command, "name")?.Trim() is { Length: > 0 and <= BarDefinition.MaxNameLength } name:
-                if (bar.Name != name)
+                if (bar.DisplayName != name)
                 {
                     bar.Name = name;
                     return;
@@ -36,7 +36,7 @@ public partial class MainWindow
             case "library": selected = null; break;
             case "openFolder": notice = WidgetFiles.OpenFolder(widgets.Folder); break;
             case "newWidget" when catalogReady: CreateWidget(String(command, "name"), String(command, "category")); return;
-            case "newWidget": notice = "The widget library is still loading."; break;
+            case "newWidget": notice = "La biblioteca de widgets todavía está cargando."; break;
             case "editWidget":
                 if (widgets.Items.FirstOrDefault(item => item.Id == widgetId) is { } source && WidgetFiles.CanEdit(source.SourcePath))
                 {
@@ -52,6 +52,7 @@ public partial class MainWindow
                 if (bar.WidgetInstances.FirstOrDefault(instance => instance.Id == instanceId) is { } removed)
                 {
                     bar.ClearWidgetDimensions($"{removed.WidgetId}:{removed.Id}");
+                    widgets.ForgetTileRequests(bar, $"{removed.WidgetId}:{removed.Id}");
                     bar.WidgetInstances = bar.WidgetInstances.Where(instance => instance.Id != instanceId).ToArray();
                     if (!bar.WidgetInstances.Any(instance => instance.WidgetId == removed.WidgetId))
                         SetAssignment(bar, removed.WidgetId, false);
@@ -60,7 +61,8 @@ public partial class MainWindow
                 break;
             case "loadWidgetChoices" when command.TryGetProperty("requestId", out var choiceRequest) &&
                 choiceRequest.ValueKind == JsonValueKind.Number && choiceRequest.TryGetInt32(out var choiceRequestId):
-                _ = LoadWidgetChoicesAsync(widgetId, String(command, "key"), String(command, "dependency"), choiceRequestId);
+                _ = LoadWidgetChoicesAsync(widgetId, String(command, "key"), String(command, "dependency"), choiceRequestId,
+                    bar, String(command, "instanceId"));
                 return;
             case "enableWidget": SetAvailability(widgetId, value.ValueKind == JsonValueKind.True); break;
             case "assignWidget" when bar is not null: SetAssignment(bar, widgetId, value.ValueKind == JsonValueKind.True); break;
@@ -131,11 +133,12 @@ public partial class MainWindow
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         var settings = new Dictionary<string, string>(StringComparer.Ordinal);
         if (value.ValueKind != JsonValueKind.Object ||
+            (widgetId == ExchangeRateWidgetId && bar is null) ||
             widgets.Items.FirstOrDefault(item => item.Id == widgetId) is not { Settings.Count: > 0 } widget)
-            errors[""] = "This widget's settings are no longer available.";
+            errors[""] = "La configuración de este widget ya no está disponible.";
         else if (bar is not null && (!widget.SettingsPerBar || widgets.DisabledIds.Contains(widget.Id) ||
             (instanceId is not null && !bar.WidgetInstances.Any(instance => instance.Id == instanceId && instance.WidgetId == widget.Id))))
-            errors[""] = "This widget assignment is no longer available.";
+            errors[""] = "Esta asignación de widget ya no está disponible.";
         else
         {
             foreach (var field in widget.Settings.Where(field => field.PerInstance == (bar is not null)))
@@ -148,7 +151,9 @@ public partial class MainWindow
             {
                 if (widget.SettingsPerBar && bar is not null)
                 {
-                    var title = label?.Trim();
+                    var title = widget.Id == ExchangeRateWidgetId
+                        ? ExchangeRateLabel(settings)
+                        : label?.Trim();
                     var instance = new BarWidgetInstance(instanceId ?? Guid.NewGuid().ToString("N"), widget.Id,
                         title is { Length: > 0 and <= 200 } ? title : widget.Name, settings);
                     bar.WidgetInstances = instanceId is null
@@ -165,7 +170,7 @@ public partial class MainWindow
                     foreach (var window in windows.Values) window.Display();
                 }
                 ScheduleSave();
-                notice = "Widget settings saved.";
+                notice = "Se guardó la configuración del widget.";
             }
         }
         editor.Post(new
@@ -175,21 +180,29 @@ public partial class MainWindow
     }
 
     /// <summary>Retrieves dropdown choices without blocking the dashboard thread.</summary>
-    private async Task LoadWidgetChoicesAsync(string? widgetId, string? key, string? dependency, int requestId)
+    private async Task LoadWidgetChoicesAsync(string? widgetId, string? key, string? dependency, int requestId,
+        BarDefinition? bar, string? instanceId)
     {
         var setting = widgets.Items.FirstOrDefault(item => item.Id == widgetId)?.Settings.FirstOrDefault(field => field.Key == key);
         if (setting?.Lookup is not { } lookup) return;
 
         try
         {
+            // A draft has no tile to track. Only a saved assignment can put a loader on its own bar.
+            var scope = bar is not null && bar.WidgetInstances.Any(instance => instance.Id == instanceId && instance.WidgetId == widgetId)
+                ? widgets.TileRequestScope(bar, $"{widgetId}:{instanceId}")
+                : null;
+            var context = new DesktopBars.WidgetSdk.WidgetContext(DateTimeOffset.Now) { DataRequestScope = scope };
             using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            var options = await Task.Run(() => lookup.LoadAsync(dependency, deadline.Token), deadline.Token);
+            var options = await Task.Run(() => lookup.LoadWithContextAsync is { } load
+                ? load(context, dependency, deadline.Token)
+                : lookup.LoadAsync(dependency, deadline.Token), deadline.Token);
             editor.Post(new { type = "widgetChoices", requestId, options });
         }
         catch (Exception error)
         {
             System.Diagnostics.Debug.WriteLine(error);
-            editor.Post(new { type = "widgetChoices", requestId, error = "Options unavailable. Close this list and try again." });
+            editor.Post(new { type = "widgetChoices", requestId, error = "Las opciones no están disponibles. Cierra esta lista y vuelve a intentarlo." });
         }
     }
 
@@ -216,8 +229,10 @@ public partial class MainWindow
             case "backgroundColor" when value.ValueKind == JsonValueKind.String: bar.BackgroundColor = value.GetString()!; break;
             case "borderColor" when value.ValueKind == JsonValueKind.String: bar.BorderColor = value.GetString()!; break;
             case "backgroundOpacity" when integer is >= 0 and <= 100: bar.BackgroundOpacity = integer; break;
-            case "borderOpacity" when integer is >= 0 and <= 100: bar.BorderOpacity = integer; break;
             case "cornerRadius" when integer is >= 0 and <= 20: bar.CornerRadius = integer; break;
+            case "scale" when integer is >= BarDefinition.MinimumBarScale and <= BarDefinition.MaximumBarScale:
+                bar.BarScale = integer;
+                break;
             case "height" when value.ValueKind == JsonValueKind.Null: bar.BarHeight = null; break;
             case "height" when integer is >= BarDefinition.MinimumBarHeight and <= BarDefinition.MaximumBarHeight:
                 bar.BarHeight = integer;
@@ -253,15 +268,16 @@ public partial class MainWindow
             }),
             bars = bars.Select(bar => new
             {
-                bar.Id, bar.Name, bar.Placement, bar.IsLoaded, bar.AllowTaskbarOverlay, bar.Locked,
+                bar.Id, Name = bar.DisplayName, bar.Placement, bar.IsLoaded, bar.AllowTaskbarOverlay, bar.Locked,
                 monitorId = bar.DockMonitorId,
                 height = bar.BarHeight,
+                scale = bar.BarScale,
                 autoHeight = GetAutomaticHeight(bar),
                 bar.WidgetScales, bar.WidgetWidths, bar.WidgetIds, bar.Clocks, bar.WidgetInstances, bar.CompactWidgets, bar.ShowWidgetSeparators,
                 widgetWidthMetrics = windows.TryGetValue(bar, out var widthWindow) ? widthWindow.GetWidgetWidthMetrics() : null,
                 widgetCount = CountBarWidgets(bar, available),
                 bar.ShowBackground, bar.BackgroundColor, bar.BackgroundOpacity,
-                bar.ShowBorder, bar.BorderColor, bar.BorderOpacity, bar.CornerRadius
+                bar.ShowBorder, bar.BorderColor, bar.CornerRadius
             }),
             widgets = !catalogReady ? Array.Empty<object>() : widgets.Items.Select(widget => (object)new
             {

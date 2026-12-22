@@ -9,7 +9,7 @@ namespace DesktopBars;
 internal sealed class PanelTrayIcon : IDisposable
 {
     private const int Callback = 0x8001;
-    private const uint Add = 0, Modify = 1, Delete = 2, SetFocus = 3, SetVersion = 4;
+    private const uint Add = 0, Delete = 2, SetFocus = 3, SetVersion = 4;
     private const uint IdentifyByGuid = 0x20;
     private readonly HwndSource window;
     private readonly Action open;
@@ -55,26 +55,6 @@ internal sealed class PanelTrayIcon : IDisposable
         return added;
     }
 
-    /// <summary>Displays a desktop notification through the app's tray icon.</summary>
-    internal void Notify(string title, string message)
-    {
-        if (!EnsureVisible()) return;
-        var data = IconData();
-        data.Flags |= 0x10; // NIF_INFO
-        data.InfoTitle = Truncate(title, 63);
-        data.Info = Truncate(message, 255);
-        data.InfoFlags = 0x11; // NIIF_INFO | NIIF_NOSOUND
-        ShellNotifyIcon(Modify, ref data);
-    }
-
-    /// <summary>Limits tray notification text to the native buffer without splitting a surrogate pair.</summary>
-    private static string Truncate(string text, int maxLength)
-    {
-        if (text.Length <= maxLength) return text;
-        var length = maxLength - (char.IsHighSurrogate(text[maxLength - 1]) ? 1 : 0);
-        return text[..length];
-    }
-
     /// <summary>Builds the native tray payload with the stable icon identity.</summary>
     private NotifyIconData IconData() => new()
     {
@@ -82,7 +62,7 @@ internal sealed class PanelTrayIcon : IDisposable
         Window = window.Handle,
         Id = 1,
         Flags = IdentifyByGuid,
-        Tooltip = "DeskBars",
+        Tooltip = "Desk Bars",
         Info = "",
         InfoTitle = "",
         Guid = identity
@@ -122,9 +102,9 @@ internal sealed class PanelTrayIcon : IDisposable
         uint command;
         try
         {
-            AppendMenu(menu, 0, 1, "Open DeskBars");
+            AppendMenu(menu, 0, 1, "Abrir Desk Bars");
             AppendMenu(menu, 0x800, 0, null);
-            AppendMenu(menu, 0, 2, "Exit");
+            AppendMenu(menu, 0, 2, "Salir");
             SetForegroundWindow(window.Handle);
             command = TrackPopupMenu(menu, 0x182, x, y, 0, window.Handle, IntPtr.Zero);
             PostMessage(window.Handle, 0, IntPtr.Zero, IntPtr.Zero);

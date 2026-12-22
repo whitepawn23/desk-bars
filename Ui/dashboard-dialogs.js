@@ -30,12 +30,17 @@ function createDashboardDialogs(send, onRemove) {
 
   document.addEventListener("loadwidgetchoices", event => {
     const trigger = event.target;
-    const widgetId = trigger.closest("[data-inline-widget]")?.dataset.inlineWidget ?? configureDialog.dataset.widget;
+    const assignment = trigger.closest("[data-inline-widget]");
+    const widgetId = assignment?.dataset.inlineWidget ?? configureDialog.dataset.widget;
     const { dependency } = event.detail;
     if (choiceRequests.get(trigger)?.dependency === dependency) return;
     const requestId = ++configRequestId;
     choiceRequests.set(trigger, { requestId, dependency });
-    send("loadWidgetChoices", { requestId, widgetId, key: trigger.dataset.configKey, dependency });
+    send("loadWidgetChoices", {
+      requestId, widgetId, key: trigger.dataset.configKey, dependency,
+      barId: assignment ? Number(assignment.dataset.barId) : undefined,
+      instanceId: assignment?.dataset.instance || undefined
+    });
   });
 
   /** Ignores options for closed forms, replaced fields, or a previously selected parent. */

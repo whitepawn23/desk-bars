@@ -16,7 +16,7 @@ public sealed class DiskActivityWidget : IDeskBarsWidget, IDisposable
     /// <inheritdoc/>
     public string Id => "disk-activity";
     /// <inheritdoc/>
-    public string Name => "Disk Activity";
+    public string Name => "Actividad del disco";
     /// <inheritdoc/>
     public string Category => "System";
     /// <inheritdoc/>
@@ -24,14 +24,14 @@ public sealed class DiskActivityWidget : IDeskBarsWidget, IDisposable
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(2, 1, 60);
     /// <inheritdoc/>
-    public string Description => "Shows the active time of the busiest physical disk.";
+    public string Description => "Muestra el tiempo de actividad del disco físico con mayor uso.";
     /// <inheritdoc/>
-    public string Tooltip => "Current physical disk activity.";
+    public string Tooltip => "Actividad actual del disco físico.";
     /// <inheritdoc/>
     public string Accent => "#FFC086";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 142,
-        CompactHeaderWidth: 78, CompactBodyWidth: 48)
+        CompactHeaderWidth: 112, CompactBodyWidth: 48)
     {
         DetailHeaderWidth = 108,
         DetailFooterWidth = 164,
@@ -41,27 +41,31 @@ public sealed class DiskActivityWidget : IDeskBarsWidget, IDisposable
     });
 
     /// <inheritdoc/>
-    public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+    public async ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         sampler ??= new PerformanceCounterSampler(@"\PhysicalDisk(*)\% Idle Time");
         readSampler ??= new PerformanceCounterSampler(@"\PhysicalDisk(*)\Disk Read Bytes/sec");
         writeSampler ??= new PerformanceCounterSampler(@"\PhysicalDisk(*)\Disk Write Bytes/sec");
-        if (ReadActivity(sampler.Read()) is not { } disk)
-            return ValueTask.FromResult(new WidgetReading("—", Detail: "Waiting for a Windows disk activity sample."));
+        var activity = sampler.ReadAsync(cancellationToken).AsTask();
+        var reads = readSampler.ReadAsync(cancellationToken).AsTask();
+        var writes = writeSampler.ReadAsync(cancellationToken).AsTask();
+        await Task.WhenAll(activity, reads, writes).ConfigureAwait(false);
+        if (ReadActivity(activity.Result) is not { } disk)
+            return new WidgetReading("—", Detail: "Windows no tiene una medición disponible de la actividad del disco.");
 
-        var readRate = ReadAggregateRate(readSampler.Read());
-        var writeRate = ReadAggregateRate(writeSampler.Read());
-        var name = disk.Name.Equals("_Total", StringComparison.OrdinalIgnoreCase) ? "All disks" : $"Busiest disk: {disk.Name}";
-        var detail = $"{name}\nActive time: {disk.Active:0.#}%\nIdle time: {100 - disk.Active:0.#}%" +
-            $"\nRead: {FormatRate(readRate)}\nWrite: {FormatRate(writeRate)}";
+        var readRate = ReadAggregateRate(reads.Result);
+        var writeRate = ReadAggregateRate(writes.Result);
+        var name = disk.Name.Equals("_Total", StringComparison.OrdinalIgnoreCase) ? "Todos los discos" : $"Disco con más actividad: {disk.Name}";
+        var detail = $"{name}\nTiempo activo: {disk.Active:0.#}%\nTiempo inactivo: {100 - disk.Active:0.#}%" +
+            $"\nLectura: {FormatRate(readRate)}\nEscritura: {FormatRate(writeRate)}";
         var summary = readRate is { } read && writeRate is { } write
-            ? $"R {FormatRate(read)} · W {FormatRate(write)}"
+            ? $"L {FormatRate(read)} · E {FormatRate(write)}"
             : name;
-        return ValueTask.FromResult(new WidgetReading($"{disk.Active:0}%", disk.Active, detail)
+        return new WidgetReading($"{disk.Active:0}%", disk.Active, detail)
         {
             Summary = summary
-        });
+        };
     }
 
     /// <summary>Uses Windows' aggregate instance when available, otherwise adds the physical-disk rates.</summary>

@@ -72,18 +72,18 @@ internal static class WidgetFactory
             if (string.IsNullOrWhiteSpace(id) || id.Length > 80 ||
                 !id.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_') ||
                 string.IsNullOrWhiteSpace(name) || name.Length > 80)
-                throw new InvalidDataException("Use a unique ID and a display name of up to 80 characters.");
+                throw new InvalidDataException("Usa un identificador único y un nombre visible de hasta 80 caracteres.");
 
-            var description = string.IsNullOrWhiteSpace(widget.Description) ? $"Displays {name.Trim()}." : widget.Description.Trim();
+            var description = string.IsNullOrWhiteSpace(widget.Description) ? $"Muestra {name.Trim()}." : widget.Description.Trim();
             var tooltip = string.IsNullOrWhiteSpace(widget.Tooltip) ? description : widget.Tooltip.Trim();
             var category = widget.Category?.Trim();
-            var presentation = widget.Presentation ?? throw new InvalidDataException("Provide detailed and compact widget presentations.");
+            var presentation = widget.Presentation ?? throw new InvalidDataException("Define las vistas detallada y compacta del widget.");
             presentation.Detail.Validate();
             presentation.Compact.Validate();
             presentation.TooltipLayout?.Validate();
             var action = widget.ClickAction;
             if (widget.SettingsPerBar && (!widget.IsConfigurable || action is not null || widget.Clock is not null))
-                throw new InvalidDataException("Per-bar settings require a configurable automatic widget.");
+                throw new InvalidDataException("La configuración por barra requiere un widget automático configurable.");
             var info = new WidgetInfo(id, name.Trim(), string.IsNullOrEmpty(category) ? "Other" : category,
                 description, tooltip, widget.Accent, file,
                 WidgetConfiguration.Fields(widget, action is null && widget.Clock is null), Math.Clamp(widget.Refresh.DefaultSeconds, 1, 86400),
@@ -96,7 +96,7 @@ internal static class WidgetFactory
             WidgetPlugin.DisposeWidget(widget);
             context?.Unload();
             var detail = error is InvalidDataException ? " " + error.Message : "";
-            return new LoadedFile(signature, include, includeStamp, null, $"Could not load {Path.GetFileName(file)}.{detail}");
+            return new LoadedFile(signature, include, includeStamp, null, $"No se pudo cargar {Path.GetFileName(file)}.{detail}");
         }
     }
 
@@ -153,7 +153,7 @@ internal static class WidgetFactory
         var definitions = assembly.GetExportedTypes().Where(candidate =>
             candidate is { IsClass: true, IsAbstract: false } && typeof(IDeskBarsWidget).IsAssignableFrom(candidate)).ToArray();
         if (definitions.Length != 1 || Activator.CreateInstance(definitions[0]) is not IDeskBarsWidget widget)
-            throw new InvalidDataException($"Define one public class that implements {nameof(IDeskBarsWidget)}.");
+            throw new InvalidDataException($"Define una sola clase pública que implemente {nameof(IDeskBarsWidget)}.");
         return widget;
     }
 
@@ -177,7 +177,7 @@ internal static class WidgetFactory
         {
             var folder = Path.Combine(AppContext.BaseDirectory, "WidgetCompiler");
             if (!Directory.Exists(folder))
-                throw new InvalidDataException("The WidgetCompiler folder is missing from the application.");
+                throw new InvalidDataException("Falta la carpeta WidgetCompiler de la aplicación.");
             var paths = Directory.EnumerateFiles(folder, "*.dll").Concat(
                 [typeof(FrameworkElement).Assembly.Location, typeof(DependencyObject).Assembly.Location,
                     typeof(Visual).Assembly.Location, typeof(XamlReader).Assembly.Location]);
@@ -196,16 +196,16 @@ internal static class WidgetFactory
             var name = line[directive.Length..].Trim();
             if (!name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
                 !name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_'))
-                throw new InvalidDataException("An included source must be a C# filename in Widgets/Shared.");
-            return Path.Combine(Path.GetDirectoryName(file)!, "Shared", name);
+                throw new InvalidDataException("El código incluido debe ser un archivo C# de Widgets/shared.");
+            return Path.Combine(Path.GetDirectoryName(file)!, "shared", name);
         }
 
         /// <summary>Rejects missing or oversized widget source files.</summary>
         private static void CheckSourceSize(string file)
         {
             var info = new FileInfo(file);
-            if (!info.Exists) throw new InvalidDataException($"Missing source file: {info.Name}.");
-            if (info.Length > 262144) throw new InvalidDataException("Use a C# file smaller than 256 KB.");
+            if (!info.Exists) throw new InvalidDataException($"Falta el archivo de código {info.Name}.");
+            if (info.Length > 262144) throw new InvalidDataException("Usa un archivo C# de menos de 256 KB.");
         }
 
         /// <summary>Parses a bounded source file with the widget compiler's language version.</summary>
@@ -235,8 +235,8 @@ internal static class WidgetFactory
             output.Dispose();
             var diagnostic = result.Diagnostics.First(error => error.Severity == DiagnosticSeverity.Error);
             var location = diagnostic.Location.GetLineSpan();
-            var line = location.IsValid && diagnostic.Location.IsInSource ? $"{location.Path}, line {location.StartLinePosition.Line + 1}. " : "";
-            throw new InvalidDataException(line + diagnostic.GetMessage());
+            var line = location.IsValid && diagnostic.Location.IsInSource ? $"{location.Path}, línea {location.StartLinePosition.Line + 1}. " : "";
+            throw new InvalidDataException(line + diagnostic.GetMessage(System.Globalization.CultureInfo.GetCultureInfo("es-CO")));
         }
     }
 }

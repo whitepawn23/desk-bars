@@ -14,19 +14,23 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly CultureInfo Format = CultureInfo.InvariantCulture;
+    private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("es-CO");
     private string? lastPair;
     private WidgetReading? lastReading;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "usd-cop";
     /// <inheritdoc/>
-    public string Name => "Exchange Rate";
+    public string Name => "Tasa de cambio";
     /// <inheritdoc/>
     public string Category => "Finance";
     /// <inheritdoc/>
-    public string Description => "Shows the rate, daily change, and seven-day history for a currency pair. USD/COP uses Colombia's official TRM.";
+    public string Description => "Muestra la tasa de cambio, su variación diaria y el historial de siete días. USD/COP usa la TRM oficial de Colombia.";
     /// <inheritdoc/>
-    public string Tooltip => "The latest published exchange rate for the configured currency pair.";
+    public string Tooltip => "Última tasa de cambio publicada para el par de monedas seleccionado.";
     /// <inheritdoc/>
     public string Accent => "#EBC683";
     /// <inheritdoc/>
@@ -62,15 +66,17 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public bool IsConfigurable => true;
     /// <inheritdoc/>
+    public bool SettingsPerBar => true;
+    /// <inheritdoc/>
     public WidgetRefresh Refresh => new(3600, 300, 86400)
     {
-        Options = [new("300", "5 minutes"), new("900", "15 minutes"), new("3600", "1 hour"), new("14400", "4 hours"), new("86400", "24 hours")]
+        Options = [new("300", "5 minutos"), new("900", "15 minutos"), new("3600", "1 hora"), new("14400", "4 horas"), new("86400", "24 horas")]
     };
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        Currency("baseCurrency", "Base currency", "USD"),
-        Currency("quoteCurrency", "Quote currency", "COP")
+        Currency("baseCurrency", "Moneda base", "USD"),
+        Currency("quoteCurrency", "Moneda de cotización", "COP")
     ];
 
     /// <inheritdoc/>
@@ -85,10 +91,12 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
             lastReading = null;
         }
         if (from == to)
-            return new("1.00", Detail: $"1 {from} = 1 {to}") { Title = pair };
+            return new(1m.ToString("N2", DisplayCulture), Detail: $"1 {from} = 1 {to}") { Title = pair };
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             lastReading = pair == "USD/COP"
                 ? await ReadOfficialTrm(context.LocalTime, cancellationToken).ConfigureAwait(false)
                 : await ReadReferenceRate(from, to, context.LocalTime, cancellationToken).ConfigureAwait(false);
@@ -99,15 +107,15 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
                 InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             return lastReading is { } saved
-                ? saved with { Detail = saved.Detail + "\nShowing the last saved rate. Refresh unavailable." }
-                : new("—", Detail: $"The rate for {pair} is unavailable.") { Title = pair };
+                ? saved with { Detail = saved.Detail + "\nSe muestra la última tasa guardada. No se pudo actualizar." }
+                : new("—", Detail: $"No hay una tasa de cambio disponible para {pair}.") { Title = pair };
         }
     }
 
     /// <summary>Declares a configuration field for a three-letter currency code.</summary>
-    private static WidgetSetting Currency(string key, string label, string code) => new(key, label, code, "ISO code, e.g. USD", Required: true)
+    private static WidgetSetting Currency(string key, string label, string code) => new(key, label, code, "Código ISO, p. ej. USD", Required: true)
     {
-        MaxLength = 3, Pattern = "[A-Za-z]{3}", ValidationMessage = "Enter a three-letter currency code."
+        PerInstance = true, MaxLength = 3, Pattern = "[A-Za-z]{3}", ValidationMessage = "Ingresa un código de moneda de tres letras."
     };
 
     /// <summary>Reads the Colombian TRM in effect and reconstructs the last seven days by validity period.</summary>
@@ -125,15 +133,15 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
             DateOnly.FromDateTime(row.GetProperty("vigenciahasta").GetDateTime()),
             decimal.Parse(row.GetProperty("valor").GetString()!, NumberStyles.Number, Format))).ToArray();
         var current = periods.FirstOrDefault(period => period.Start <= today && period.End >= today && period.Rate > 0)
-            ?? throw new FormatException("No rate is in effect for today.");
+            ?? throw new FormatException("No hay una tasa vigente para hoy.");
         var history = Enumerable.Range(-6, 7)
             .Select(offset => today.AddDays(offset))
             .Select(day => periods.FirstOrDefault(period => period.Start <= day && period.End >= day && period.Rate > 0)?.Rate)
             .ToArray();
         var validity = current.Start == current.End
-            ? current.Start.ToString("dd MMM yyyy", Format)
-            : current.Start.ToString("dd MMM yyyy", Format) + " – " + current.End.ToString("dd MMM yyyy", Format);
-        return CreateReading("USD", "COP", current.Rate, history[^2], history, $"Effective {validity}", "Superintendencia Financiera (official TRM)");
+            ? current.Start.ToString("dd MMM yyyy", DisplayCulture)
+            : current.Start.ToString("dd MMM yyyy", DisplayCulture) + " – " + current.End.ToString("dd MMM yyyy", DisplayCulture);
+        return CreateReading("USD", "COP", current.Rate, history[^2], history, $"Vigencia: {validity}", "Superintendencia Financiera (TRM oficial)");
     }
 
     /// <summary>Reads published rates for other currency pairs and builds the comparison series.</summary>
@@ -149,12 +157,12 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
             .Select(row => (Date: DateOnly.ParseExact(row.GetProperty("date").GetString()!, "yyyy-MM-dd", Format),
                 Rate: row.GetProperty("rate").GetDecimal()))
             .Where(row => row.Date <= today && row.Rate > 0).OrderByDescending(row => row.Date).ToArray();
-        if (rates.Length == 0) throw new FormatException("No reference rates were published for this pair.");
+        if (rates.Length == 0) throw new FormatException("No se publicaron tasas de referencia para este par.");
         var history = Enumerable.Range(-6, 7).Select(offset => today.AddDays(offset))
             .Select(day => (decimal?)rates.FirstOrDefault(row => row.Date <= day).Rate)
             .Select(rate => rate > 0 ? rate : null).ToArray();
         return CreateReading(from, to, rates[0].Rate, rates.Length > 1 ? rates[1].Rate : null, history,
-            $"Published {rates[0].Date.ToString("dd MMM yyyy", Format)}", "Frankfurter reference rate");
+            $"Publicada el {rates[0].Date.ToString("dd MMM yyyy", DisplayCulture)}", "Tasa de referencia de Frankfurter");
     }
 
     /// <summary>Formats the latest exchange rate and prepares the normalized trend.</summary>
@@ -162,7 +170,7 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
         decimal?[] history, string date, string source)
     {
         var changeValue = previous is > 0 ? decimal.Round((rate - previous.Value) / previous.Value * 100, 2) : (decimal?)null;
-        var change = changeValue is { } percentage ? percentage.ToString("+0.00;-0.00;0.00", Format) + "%" : null;
+        var change = changeValue is { } percentage ? percentage.ToString("+0.00;-0.00;0.00", DisplayCulture) + "%" : null;
         var samples = history.Where(rate => rate.HasValue).Select(rate => rate.GetValueOrDefault()).ToArray();
         var low = samples.Min();
         var range = samples.Max() - low;
@@ -170,14 +178,14 @@ public sealed class ExchangeRateWidget : IDeskBarsWidget
         var trend = history.Select(rate => rate is { } value
             ? range == 0 ? 0.5 : 0.18 + 0.82 * (double)((value - low) / range)
             : double.NaN).ToArray();
-        var valueText = rate.ToString(rate < .01m ? "0.########" : "N2", Format);
+        var valueText = rate.ToString(rate < .01m ? "0.########" : "N2", DisplayCulture);
         return new(valueText, Detail: $"1 {from} = {valueText} {to}\n{date}" +
-            (change is null ? "" : $"\nChange: {change}"))
+            (change is null ? "" : $"\nVariación: {change}"))
         {
             Summary = change, SummaryColor = changeValue is { } changePercent ? WidgetVisuals.SignedChangeColor(changePercent) : null,
             Title = $"{from}/{to}",
-            TooltipFooter = $"Source: {source}",
-            Trends = [new WidgetTrend("7-day exchange rate", Accent, trend)]
+            TooltipFooter = $"Fuente: {source}",
+            Trends = [new WidgetTrend("Tasa de cambio de los últimos 7 días", Accent, trend)]
         };
     }
 

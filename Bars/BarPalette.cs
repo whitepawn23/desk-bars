@@ -6,6 +6,7 @@ namespace DesktopBars;
 /// <summary>Normalizes persisted bar colors and creates immutable WPF brushes.</summary>
 internal static class BarPalette
 {
+    internal const string DefaultAccent = "#A7BCFA";
     /// <summary>Returns a canonical RGB color or null when the input is invalid.</summary>
     internal static string? Normalize(string? value)
     {
@@ -19,7 +20,7 @@ internal static class BarPalette
     internal static Brush CreateBrush(string? hex, int opacity)
     {
         if (opacity <= 0) return Brushes.Transparent;
-        var rgb = uint.Parse((Normalize(hex) ?? "#A7BCFA").AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var rgb = uint.Parse((Normalize(hex) ?? DefaultAccent).AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         var brush = new SolidColorBrush(Color.FromArgb((byte)Math.Round(opacity * 255d / 100),
             (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
         brush.Freeze();

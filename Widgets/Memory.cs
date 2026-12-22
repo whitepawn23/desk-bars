@@ -9,7 +9,7 @@ public sealed class MemoryWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Id => "memory";
     /// <inheritdoc/>
-    public string Name => "Memory";
+    public string Name => "Memoria";
     /// <inheritdoc/>
     public string Category => "System";
     /// <inheritdoc/>
@@ -17,9 +17,9 @@ public sealed class MemoryWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows how much system memory is in use.";
+    public string Description => "Muestra cuánta memoria del sistema se está usando.";
     /// <inheritdoc/>
-    public string Tooltip => "Current memory usage.";
+    public string Tooltip => "Uso actual de la memoria.";
     /// <inheritdoc/>
     public string Accent => "#BEAFF7";
     /// <inheritdoc/>
@@ -39,15 +39,15 @@ public sealed class MemoryWidget : IDeskBarsWidget
         cancellationToken.ThrowIfCancellationRequested();
         var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         if (!GlobalMemoryStatusEx(ref status) || status.AvailablePhysical > status.TotalPhysical)
-            return ValueTask.FromResult(new WidgetReading("—", Detail: "Physical memory statistics are unavailable."));
+            return ValueTask.FromResult(new WidgetReading("—", Detail: "No hay estadísticas disponibles de la memoria física."));
 
         const double gibibyte = 1024d * 1024 * 1024;
         var used = (status.TotalPhysical - status.AvailablePhysical) / gibibyte;
-        var detail = $"Physical memory in use: {status.Load}%\nUsed: {used:0.#} GiB" +
-            $"\nAvailable: {status.AvailablePhysical / gibibyte:0.#} GiB\nTotal: {status.TotalPhysical / gibibyte:0.#} GiB";
+        var detail = $"Memoria física en uso: {status.Load}%\nEn uso: {used:0.#} GiB" +
+            $"\nDisponible: {status.AvailablePhysical / gibibyte:0.#} GiB\nTotal: {status.TotalPhysical / gibibyte:0.#} GiB";
         return ValueTask.FromResult(new WidgetReading($"{status.Load}%", status.Load, detail)
         {
-            Summary = $"{status.AvailablePhysical / gibibyte:0.#} GiB available"
+            Summary = $"{status.AvailablePhysical / gibibyte:0.#} GiB disponibles"
         });
     }
 

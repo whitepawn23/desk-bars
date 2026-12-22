@@ -26,23 +26,24 @@ internal sealed record WidgetConfiguration(IReadOnlyDictionary<string, string> V
         var fields = widget.Settings.ToList();
         if (fields.Any(field => string.IsNullOrWhiteSpace(field.Key) || field.Key.Length > 60 || field.Key.StartsWith('$')) ||
             fields.Select(field => field.Key).Distinct(StringComparer.Ordinal).Count() != fields.Count)
-            throw new InvalidDataException("Use unique settings keys and reserve keys beginning with $ for DeskBars.");
+            throw new InvalidDataException("Usa claves de configuración únicas. Las que empiezan con $ están reservadas para Desk Bars.");
         if (fields.Any(field => field.Kind == WidgetSettingKind.Dropdown &&
             (field.Options.Count == 0 && field.Lookup is null || field.Options.Any(option => string.IsNullOrWhiteSpace(option.Value)) ||
             field.Options.Select(option => option.Value).Distinct(StringComparer.Ordinal).Count() != field.Options.Count)))
-            throw new InvalidDataException("Dropdown fields need options with unique nonempty values.");
+            throw new InvalidDataException("Los campos desplegables necesitan opciones con valores únicos y no vacíos.");
 
         if (automatic)
         {
             var refresh = widget.Refresh;
             if (refresh.MinimumSeconds < 1 || refresh.MaximumSeconds > 86400 ||
                 refresh.DefaultSeconds < refresh.MinimumSeconds || refresh.DefaultSeconds > refresh.MaximumSeconds)
-                throw new InvalidDataException("Refresh settings must be between 1 second and 1 day.");
-            fields.Add(new WidgetSetting(RefreshKey, "Refresh every", refresh.DefaultSeconds.ToString(Invariant), Required: true)
-            {
-                Kind = WidgetSettingKind.Range, Minimum = refresh.MinimumSeconds, Maximum = refresh.MaximumSeconds,
-                Step = 1, Unit = "seconds", Options = refresh.Options
-            });
+                throw new InvalidDataException("El intervalo de actualización debe estar entre 1 segundo y 1 día.");
+            if (refresh.MinimumSeconds < refresh.MaximumSeconds)
+                fields.Add(new WidgetSetting(RefreshKey, "Actualizar cada", refresh.DefaultSeconds.ToString(Invariant), Required: true)
+                {
+                    Kind = WidgetSettingKind.Range, Minimum = refresh.MinimumSeconds, Maximum = refresh.MaximumSeconds,
+                    Step = 1, Unit = "seconds", Options = refresh.Options
+                });
         }
         return fields.ToArray();
     }
@@ -82,41 +83,47 @@ internal sealed record WidgetConfiguration(IReadOnlyDictionary<string, string> V
         if (canonical.Length == 0 && field.Kind == WidgetSettingKind.Boolean && !field.Required)
             canonical = "false";
         if (canonical.Length == 0)
-            return field.Required ? $"{field.Label} is required." : null;
+            return field.Required ? $"Completa el campo «{field.Label}»." : null;
         if (canonical.Length > MaxInputLength(field))
-            return $"{field.Label} is too long.";
+            return $"El valor de «{field.Label}» es demasiado largo.";
         var chosen = canonical;
         if (field.Options.Count > 0 && !field.Options.Any(option => option.Value == chosen))
-            return $"Select an available value for {field.Label}.";
+            return $"Selecciona un valor disponible para «{field.Label}».";
 
         switch (field.Kind)
         {
             case WidgetSettingKind.Number:
             case WidgetSettingKind.Range:
                 if (!decimal.TryParse(canonical, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, Invariant, out var number))
-                    return $"Enter a number for {field.Label}.";
+                    return $"Ingresa un número en «{field.Label}».";
                 if ((field.Minimum is { } min && number < min) || (field.Maximum is { } max && number > max))
-                    return $"{field.Label} is outside the allowed range.";
+                    return $"El valor de «{field.Label}» está fuera del rango permitido.";
                 // The step grid starts at the configured minimum, as it does in a native range input.
                 if (field.Step is > 0 && (number - (field.Minimum ?? 0)) % field.Step.Value != 0)
-                    return $"{field.Label} must use increments of {field.Step.Value.ToString(Invariant)}.";
+                    return $"Usa incrementos de {field.Step.Value.ToString(Invariant)} en «{field.Label}».";
                 canonical = number.ToString(Invariant);
                 value = number;
                 return null;
             case WidgetSettingKind.Boolean:
-                if (!bool.TryParse(canonical, out var enabled)) return $"Choose on or off for {field.Label}.";
+                if (!bool.TryParse(canonical, out var enabled)) return $"Activa o desactiva «{field.Label}».";
                 canonical = enabled ? "true" : "false";
                 value = enabled;
                 return null;
             case WidgetSettingKind.DateTime:
                 if (!DateTime.TryParseExact(canonical, DateTimeFormat, Invariant, DateTimeStyles.None, out var date))
-                    return $"Enter a valid date and time for {field.Label}.";
+                    return $"Ingresa una fecha y hora válidas en «{field.Label}».";
                 value = date;
+                return null;
+            case WidgetSettingKind.Time:
+                if (!TimeOnly.TryParseExact(canonical, "HH:mm", Invariant, DateTimeStyles.None, out var time))
+                    return $"Ingresa una hora válida en «{field.Label}».";
+                canonical = time.ToString("HH:mm", Invariant);
+                value = time;
                 return null;
             case WidgetSettingKind.Url:
                 if (!Uri.TryCreate(canonical, UriKind.Absolute, out var url) || !url.IsWellFormedOriginalString() ||
                     url.Scheme is not ("http" or "https") || url.Host.Length == 0 || url.UserInfo.Length != 0)
-                    return $"Enter a complete HTTP or HTTPS URL for {field.Label}.";
+                    return $"Ingresa una URL HTTP o HTTPS completa en «{field.Label}».";
                 value = url;
                 return null;
             default:
@@ -125,11 +132,11 @@ internal sealed record WidgetConfiguration(IReadOnlyDictionary<string, string> V
                     try
                     {
                         if (!Regex.IsMatch(canonical, $"\\A(?:{pattern})\\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)))
-                            return field.ValidationMessage ?? $"Enter a valid value for {field.Label}.";
+                            return field.ValidationMessage ?? $"Ingresa un valor válido en «{field.Label}».";
                     }
                     catch (Exception error) when (error is ArgumentException or RegexMatchTimeoutException)
                     {
-                        return $"Could not validate {field.Label}.";
+                        return $"No se pudo validar «{field.Label}».";
                     }
                 }
                 value = canonical;

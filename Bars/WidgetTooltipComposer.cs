@@ -105,14 +105,14 @@ internal sealed class WidgetTooltipStatusIndicator : StackPanel
     /// <summary>Creates a compact status badge whose animation follows the Windows motion preference.</summary>
     internal WidgetTooltipStatusIndicator()
     {
-        Width = 32;
+        Width = 44;
         HorizontalAlignment = HorizontalAlignment.Right;
         Margin = new Thickness(4);
         IsHitTestVisible = false;
         Visibility = Visibility.Collapsed;
         Children.Add(new TextBlock
         {
-            Text = "Live", Width = 32, TextAlignment = TextAlignment.Center,
+            Text = "En vivo", Width = 44, TextAlignment = TextAlignment.Center,
             Foreground = BarPalette.CreateBrush("#61E6A5", 100), FontWeight = FontWeights.SemiBold
         });
         var track = new Grid

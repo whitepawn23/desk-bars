@@ -22,20 +22,23 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "bogota-traffic";
     /// <inheritdoc/>
-    public string Name => "Bogotá Traffic";
+    public string Name => "Tráfico en Bogotá";
     /// <inheritdoc/>
     public string Category => "Mobility";
     /// <inheritdoc/>
-    public string Description => "Shows recent traffic delays and closure reports plus scheduled work closures and detours in Bogotá.";
+    public string Description => "Muestra demoras, reportes de cierres y cierres y desvíos programados por obras en Bogotá.";
     /// <inheritdoc/>
-    public string Tooltip => "Reported delays, closures, and work detours from Bogotá's SIMUR.";
+    public string Tooltip => "Demoras, cierres y desvíos por obras que reporta el SIMUR de Bogotá.";
     /// <inheritdoc/>
     public string Accent => "#F2B87A";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 174,
-        CompactHeaderWidth: 78, CompactBodyWidth: 72)
+        CompactHeaderWidth: 104, CompactBodyWidth: 72)
     {
         DetailHeaderWidth = 112,
         DetailFooterWidth = 174,
@@ -58,8 +61,8 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
     {
         Options =
         [
-            new("60", "1 minute"), new("120", "2 minutes"), new("300", "5 minutes"),
-            new("600", "10 minutes"), new("900", "15 minutes"), new("1800", "30 minutes"), new("3600", "1 hour")
+            new("60", "1 minuto"), new("120", "2 minutos"), new("300", "5 minutos"),
+            new("600", "10 minutos"), new("900", "15 minutos"), new("1800", "30 minutos"), new("3600", "1 hora")
         ]
     };
 
@@ -71,6 +74,8 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
         var year = bogotaNow.Year.ToString(Format);
         var collectedRecently = $"ReceptionTime >= {Timestamp(now.AddMinutes(-20))} AND ReceptionTime <= {Timestamp(now.AddMinutes(2))}";
         var dayStart = new DateTimeOffset(bogotaNow.Date, BogotaOffset);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var request = context.BeginDataRequest();
         var jams = QueryAsync($"Hosted/V3_Waze_Jams_{year}/FeatureServer/0",
             $"{collectedRecently} AND PubTime >= {Timestamp(now.AddMinutes(-30))} AND Level BETWEEN 2 AND 4 AND Delay > 0",
             "Street,Delay,PubTime", "Delay DESC,ReceptionTime DESC", 30, cancellationToken);
@@ -108,17 +113,17 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
             .Distinct().Take(2).Select(row => row.From + (row.To.Length > 0 ? $" → {row.To}" : "") +
                 "\n" + string.Join(" · ", new[] { row.District, row.Type, row.Hours }.Where(part => part.Length > 0))) ?? [];
         var workDetours = detourRows?
-            .Select(row => $"Map ID {Text(row, "ID")} · {Text(row, "DESVIO")} · through {Time(row, "FECHA_FIN", "dd MMM yyyy")}") ?? [];
+            .Select(row => $"ID del mapa {Text(row, "ID")} · {Text(row, "DESVIO")} · hasta {Time(row, "FECHA_FIN", "dd MMM yyyy")}") ?? [];
 
-        var details = new List<string> { $"Checked {bogotaNow.ToString("HH:mm", Format)} Bogotá time" };
-        AddSection(details, "Reported delays", jamRows, slowRoads.Select(row => $"{row.Street} · {Delay(row.Delay)} · {row.Reported}"));
-        AddSection(details, "Reported closures", alertRows, closedRoads);
-        AddSection(details, "Planned work closures today", closureRows, workClosures);
-        AddSection(details, "Planned work detours today", detourRows, workDetours);
+        var details = new List<string> { $"Consultado a las {bogotaNow.ToString("HH:mm", Format)} (hora de Bogotá)" };
+        AddSection(details, "Demoras reportadas", jamRows, slowRoads.Select(row => $"{row.Street} · {Delay(row.Delay)} · {row.Reported}"));
+        AddSection(details, "Cierres reportados", alertRows, closedRoads);
+        AddSection(details, "Cierres programados por obras hoy", closureRows, workClosures);
+        AddSection(details, "Desvíos programados por obras hoy", detourRows, workDetours);
         return new(slowRoads.Length > 0 ? Delay(slowRoads[0].Delay) : "—", Detail: string.Join("\n", details))
         {
-            TooltipFooter = "Source: Waze reports via SIMUR · Bogotá's official PMT map",
-            CardFooter = $"Updated {bogotaNow.ToString("HH:mm", Format)} · Bogotá time"
+            TooltipFooter = "Fuente: reportes de Waze vía SIMUR · mapa oficial de PMT de Bogotá",
+            CardFooter = $"Actualizado {bogotaNow.ToString("HH:mm", Format)} · Bogotá"
         };
     }
 
@@ -150,7 +155,7 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
         details.Add("\n" + heading);
         var items = lines.ToArray();
         if (items.Length == 0)
-            details.Add(response is null ? "Source unavailable" : "No matching records");
+            details.Add(response is null ? "Fuente no disponible" : "No se encontraron registros");
         else
             details.AddRange(items);
     }
@@ -178,7 +183,7 @@ public sealed class BogotaTrafficWidget : IDeskBarsWidget
     {
         var millis = Number(row, field);
         return millis is > 0 and <= 253402300799999
-            ? DateTimeOffset.FromUnixTimeMilliseconds(millis).ToOffset(BogotaOffset).ToString(pattern, Format)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(millis).ToOffset(BogotaOffset).ToString(pattern, CultureInfo.GetCultureInfo("es-CO"))
             : "—";
     }
 

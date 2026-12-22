@@ -16,8 +16,8 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
     private const string DefaultRepository = "microsoft/vscode";
     private static readonly WidgetSettingOption[] PollIntervals =
     [
-        new("60", "1 minute"), new("120", "2 minutes"), new("300", "5 minutes"),
-        new("900", "15 minutes"), new("1800", "30 minutes"), new("3600", "1 hour")
+        new("60", "1 minuto"), new("120", "2 minutos"), new("300", "5 minutos"),
+        new("900", "15 minutos"), new("1800", "30 minutos"), new("3600", "1 hora")
     ];
     private static readonly HttpClient Client = CreateClient();
     private static readonly CultureInfo Format = CultureInfo.InvariantCulture;
@@ -26,22 +26,25 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
     private string? notice;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "github-actions";
     /// <inheritdoc/>
-    public string Name => "GitHub Commits";
+    public string Name => "Commits de GitHub";
     /// <inheritdoc/>
     public string Category => "Development";
     /// <inheritdoc/>
     public string IconFile => "githubmark.png";
     /// <inheritdoc/>
-    public string Description => "Shows the latest commit on a public repository's default branch and notifies you when it changes.";
+    public string Description => "Muestra el último commit de la rama predeterminada de un repositorio público y te avisa cuando hay uno nuevo.";
     /// <inheritdoc/>
-    public string Tooltip => "Latest commit from the configured public repository.";
+    public string Tooltip => "Último commit del repositorio público seleccionado.";
     /// <inheritdoc/>
     public string Accent => "#B1C1FF";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 236,
-        CompactHeaderWidth: 118, CompactBodyWidth: 216)
+        CompactHeaderWidth: 138, CompactBodyWidth: 216)
     {
         DetailHeaderWidth = 168,
         DetailHeaderFollowsBodyWidth = true,
@@ -63,10 +66,10 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("repository", "Public repository", DefaultRepository, "owner/repo or https://github.com/owner/repo", Required: true)
+        new("repository", "Repositorio público", DefaultRepository, "owner/repo o https://github.com/owner/repo", Required: true)
         {
             Pattern = @"(?i:(?:https://github\.com/)?[a-z0-9_-][a-z0-9_.-]*/[a-z0-9_-][a-z0-9_.-]*/?)",
-            ValidationMessage = "Enter owner/repo or a public GitHub repository URL."
+            ValidationMessage = "Ingresa owner/repo o la URL de un repositorio público de GitHub."
         }
     ];
 
@@ -93,19 +96,21 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
         var now = context.LocalTime;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             using var response = await Client.GetAsync($"repos/{repository}/commits?per_page=1", cancellationToken).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             {
                 var retry = ReadRetryTime(response, now);
-                return CreateReading(repository, now, $"GitHub temporarily limited requests. Next check after {retry.ToLocalTime():HH:mm}.")
+                return CreateReading(repository, now, $"GitHub limitó temporalmente las solicitudes. Próxima consulta después de las {retry.ToLocalTime():HH:mm}.")
                     with { RetryAfter = retry };
             }
             else if (response.StatusCode == HttpStatusCode.NotFound)
-                notice = "Repository not found. Check its name and make sure it is public.";
+                notice = "No se encontró el repositorio. Revisa el nombre y verifica que sea público.";
             else if (response.StatusCode == HttpStatusCode.Conflict)
             {
                 latest = null;
-                notice = "The repository has no commits yet.";
+                notice = "El repositorio todavía no tiene commits.";
             }
             else
             {
@@ -113,14 +118,14 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
                 using var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
                 using var json = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken).ConfigureAwait(false);
                 latest = ReadCommit(json.RootElement, repository);
-                notice = latest is null ? "The repository has no commits yet." : null;
+                notice = latest is null ? "El repositorio todavía no tiene commits." : null;
             }
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
             error is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or
                 KeyNotFoundException or FormatException)
         {
-            notice = "GitHub is temporarily unavailable.";
+            notice = "GitHub no está disponible por el momento.";
         }
         return CreateReading(repository, now, notice);
     }
@@ -129,17 +134,17 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
     private WidgetReading CreateReading(string repository, DateTimeOffset now, string? message)
     {
         if (latest is not { } commit)
-            return new("—", Detail: $"{repository}\n{message ?? "Waiting for GitHub."}");
-        var date = commit.Time.ToLocalTime().ToString("dd MMM yyyy HH:mm", Format);
+            return new("—", Detail: $"{repository}\n{message ?? "Esperando datos de GitHub."}");
+        var date = commit.Time.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.GetCultureInfo("es-CO"));
         var details = $"{repository} · {commit.Sha[..7]}\n{commit.Subject}\n{commit.Author} · {date}";
-        if (message is not null) details += $"\n{message} Showing the last known commit.";
+        if (message is not null) details += $"\n{message} Se muestra el último commit disponible.";
         return new(commit.Subject, Detail: details)
         {
             Summary = Age(now - commit.Time),
             Link = commit.Link,
-            TooltipFooter = "Click to open the commit on GitHub.",
+            TooltipFooter = "Haz clic para abrir el commit en GitHub.",
             Activity = new(repository, commit.Sha, commit.Time,
-                new($"New commit · {repository}", $"{commit.Author}: {commit.Subject}"))
+                new($"Nuevo commit · {repository}", $"{commit.Author}: {commit.Subject}"))
         };
     }
 
@@ -153,14 +158,14 @@ public sealed class GitHubCommitsWidget : IDeskBarsWidget
         var meta = info.GetProperty("committer");
         if (sha is not { Length: 40 } || !sha.All(Uri.IsHexDigit) ||
             !DateTimeOffset.TryParse(Text(meta, "date"), Format, DateTimeStyles.None, out var time))
-            throw new FormatException("GitHub returned invalid commit metadata.");
+            throw new FormatException("GitHub devolvió metadatos de commit inválidos.");
 
         var subject = (Text(info, "message") ?? "").Split('\n', 2)[0].Trim();
         if (subject.Length > 95)
             subject = subject[..(char.IsHighSurrogate(subject[94]) ? 94 : 95)] + "…";
         var login = item.TryGetProperty("author", out var githubAuthor) ? Text(githubAuthor, "login") : null;
-        var author = login ?? Text(info.GetProperty("author"), "name") ?? "Unknown author";
-        return new(sha, time, string.IsNullOrWhiteSpace(subject) ? "(No commit message)" : subject,
+        var author = login ?? Text(info.GetProperty("author"), "name") ?? "Autor desconocido";
+        return new(sha, time, string.IsNullOrWhiteSpace(subject) ? "(Sin mensaje de commit)" : subject,
             author.ReplaceLineEndings(" "), new Uri($"https://github.com/{repository}/commit/{sha}"));
     }
 

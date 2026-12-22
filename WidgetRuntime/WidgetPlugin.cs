@@ -10,8 +10,12 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
 {
     private readonly CancellationTokenSource stop = new();
     private Task<WidgetReading>? pending;
+    // Replacing this state on reconfiguration leaves outstanding leases attached to the old assignment.
+    private WidgetRequestState requests = new();
+
+    internal Action? DataRequestStarted { private get; set; }
     private bool discardPending;
-    private bool loadingVisible;
+    internal bool HasRequestedRead { get; private set; }
     private long? lastStarted;
     private DateTimeOffset? retryAfter;
     private IReadOnlyDictionary<string, string>? savedSettings;
@@ -24,32 +28,30 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
     /// <summary>The current validated configuration snapshot.</summary>
     internal WidgetConfiguration Configuration { get; private set; } = null!;
     /// <summary>The last reading accepted by the catalog thread.</summary>
-    internal WidgetReading Reading { get; private set; } = new("—", Detail: "Waiting for the widget");
+    internal WidgetReading Reading { get; private set; } = new("—", Detail: "Esperando datos del widget");
 
-    /// <summary>Whether a read still owns a tile with no useful value.</summary>
-    internal bool HasPendingFirstRead => pending is not null && !discardPending &&
-        (string.IsNullOrWhiteSpace(Reading.Value) || Reading.Value == "—");
+    /// <summary>Whether the active configuration is reading asynchronously.</summary>
+    internal bool HasPendingRead => requests.IsLoading || (!widget.ReportsDataRequests && HasRunningRead);
 
-    /// <summary>Debounces fast reads and keeps a visible loader in place until the reading is published.</summary>
-    internal bool IsLoading
-    {
-        get
-        {
-            if (!HasPendingFirstRead) return false;
-            loadingVisible |= pending is { IsCompleted: false } && lastStarted is { } started &&
-                Stopwatch.GetElapsedTime(started) >= TimeSpan.FromMilliseconds(160);
-            return loadingVisible;
-        }
-    }
+    private bool HasRunningRead => !discardPending && pending is { IsCompleted: false };
+
+    /// <summary>Lets the dispatcher publish a completed reading between ordinary polling ticks.</summary>
+    internal bool HasCompletedRead => (!discardPending || HasRequestedRead) && pending is { IsCompleted: true };
+
+    /// <summary>Debounces brief reads and avoids replacing cached values during short refreshes.</summary>
+    internal bool IsLoading => requests.IsLoading || !widget.ReportsDataRequests && HasRunningRead && lastStarted is { } started &&
+        Stopwatch.GetElapsedTime(started) >= TimeSpan.FromMilliseconds(
+            string.IsNullOrWhiteSpace(Reading.Value) || Reading.Value == "—" ? 160 : 400);
 
     /// <summary>Clears a stale reading so the next visible activation performs a fresh asynchronous read.</summary>
     internal void ResetForNextActivation()
     {
-        if (pending is { IsCompleted: false }) discardPending = true;
-        Reading = Action is null ? new("—", Detail: "Waiting for the widget") : new("Ready");
+        discardPending = pending is not null;
+        HasRequestedRead = false;
+        requests = new();
+        Reading = Action is null ? new("—", Detail: "Esperando datos del widget") : new("Listo");
         lastStarted = null;
         retryAfter = null;
-        loadingVisible = false;
     }
 
     /// <summary>Instantiates the same plugin type with independent state and the original library metadata.</summary>
@@ -92,12 +94,23 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
         Configuration = WidgetConfiguration.Resolve(Info.Settings, Info.RefreshSeconds, combined);
         // A read already in progress owns the previous settings snapshot. Let it finish without publishing it.
         discardPending = true;
+        HasRequestedRead = false;
+        requests = new();
         lastStarted = null;
         retryAfter = null;
-        var location = Info.SettingsPerBar ? "the bar's Widgets tab" : "the widget library";
+        var location = Info.SettingsPerBar ? "la pestaña Widgets de la barra" : "la biblioteca de widgets";
         Reading = Action is not null && Configuration.Ready
-            ? new("Ready")
-            : new("—", Detail: Configuration.Ready ? "Waiting for the widget" : $"Configure this widget in {location}.");
+            ? new("Listo")
+            : new("—", Detail: Configuration.Ready ? "Esperando datos del widget" : $"Configura este widget en {location}.");
+    }
+
+    /// <summary>Starts a fresh reading on the next update while preserving the last published reading.</summary>
+    internal void RequestReading()
+    {
+        discardPending = pending is not null;
+        HasRequestedRead = true;
+        lastStarted = null;
+        retryAfter = null;
     }
 
     /// <summary>Publishes a completed reading and starts another when its interval and backoff permit.</summary>
@@ -107,12 +120,12 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
         var published = !discardPending && pending is not null;
         if (pending is { } finished && published)
         {
-            Reading = finished.IsCompletedSuccessfully ? finished.Result : new("—", Detail: "Widget unavailable");
+            Reading = finished.IsCompletedSuccessfully ? finished.Result : new("—", Detail: "Widget no disponible");
             retryAfter = Reading.RetryAfter;
+            HasRequestedRead = false;
         }
         pending = null;
         discardPending = false;
-        loadingVisible = false;
 
         if (!Configuration.Ready || retryAfter > context.LocalTime ||
             (lastStarted is { } last && Stopwatch.GetElapsedTime(last).TotalSeconds < Configuration.RefreshSeconds))
@@ -120,11 +133,16 @@ internal sealed class WidgetPlugin(AssemblyLoadContext? context,
 
         lastStarted = Stopwatch.GetTimestamp();
         var token = stop.Token;
-        var input = context with { Settings = Configuration.Values, Parameters = Configuration.Parameters };
+        var requestState = requests;
+        var input = context with
+        {
+            Settings = Configuration.Values, Parameters = Configuration.Parameters,
+            DataRequestScope = () => requestState.Begin(DataRequestStarted)
+        };
         pending = Task.Run(async () =>
         {
             try { return await widget.ReadAsync(input, token).ConfigureAwait(false) ?? new("—"); }
-            catch (Exception) { return new WidgetReading("—", Detail: "Widget could not refresh."); }
+            catch (Exception) { return new WidgetReading("—", Detail: "No se pudo actualizar el widget."); }
         }, token);
         return published;
     }

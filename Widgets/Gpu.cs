@@ -25,9 +25,9 @@ public sealed class GpuWidget : IDeskBarsWidget, IDisposable
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows the utilization of the busiest graphics engine.";
+    public string Description => "Muestra el uso del motor de gráficos con mayor actividad.";
     /// <inheritdoc/>
-    public string Tooltip => "Current GPU usage, based on the busiest engine.";
+    public string Tooltip => "Uso actual de la GPU según el motor con mayor actividad.";
     /// <inheritdoc/>
     public string Accent => "#DFACFF";
     /// <inheritdoc/>
@@ -42,19 +42,19 @@ public sealed class GpuWidget : IDeskBarsWidget, IDisposable
     });
 
     /// <inheritdoc/>
-    public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+    public async ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         sampler ??= new PerformanceCounterSampler(@"\GPU Engine(*)\Utilization Percentage");
-        if (ReadActivity(sampler.Read()) is not { } engine)
-            return ValueTask.FromResult(new WidgetReading("—", Detail: "Waiting for a Windows GPU engine sample."));
+        if (ReadActivity(await sampler.ReadAsync(cancellationToken).ConfigureAwait(false)) is not { } engine)
+            return new WidgetReading("—", Detail: "Windows no tiene una medición disponible de la actividad de la GPU.");
 
-        var detail = $"Display adapter: {AdapterName}\nBusiest GPU engine: {engine.Type}" +
-            $"\nUtilization: {engine.Percent:0.#}%\nEngines reporting: {engine.Count}";
-        return ValueTask.FromResult(new WidgetReading($"{engine.Percent:0}%", engine.Percent, detail)
+        var detail = $"Adaptador de pantalla: {AdapterName}\nMotor de GPU con mayor actividad: {engine.Type}" +
+            $"\nUso: {engine.Percent:0.#}%\nMotores con datos: {engine.Count}";
+        return new WidgetReading($"{engine.Percent:0}%", engine.Percent, detail)
         {
             Summary = AdapterName
-        });
+        };
     }
 
     /// <summary>Finds the installed graphics adapter name, preferring an NVIDIA adapter when present.</summary>
@@ -71,7 +71,7 @@ public sealed class GpuWidget : IDeskBarsWidget, IDisposable
 
         return adapters.FirstOrDefault(name => name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
             ?? adapters.FirstOrDefault()
-            ?? "Graphics adapter unavailable";
+            ?? "Adaptador gráfico no disponible";
     }
 
     /// <summary>Receives a display adapter description from the Windows display-device API.</summary>

@@ -15,23 +15,23 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
     return '<div class="bar-clocks" data-clock-widget="' + escape(widget.id) + '">' +
       clocks.map(clock => renderClock(bar, clock, zones, widget)).join("") +
       '<button type="button" class="button ghost add-clock" data-clock-open aria-haspopup="dialog" aria-controls="clock-zone-picker" aria-expanded="false">' +
-      '<span class="plus-icon" aria-hidden="true"></span>Add clock</button></div>';
+      '<span class="plus-icon" aria-hidden="true"></span>Agregar reloj</button></div>';
   }
 
   /** Renders a saved clock's zone selector, label color, scale, and seconds setting. */
   function renderClock(bar, clock, zones, widget) {
-    const zone = zones.get(clock.zone) ?? "Choose time zone";
+    const zone = zones.get(clock.zone) ?? "Selecciona una zona horaria";
     const label = escape(zone);
     const id = widget.id + ":" + clock.id;
     const scale = bar.widgetScales[id] ?? clock.scale;
     return '<div class="bar-clock" data-clock-id="' + escape(clock.id) + '">' +
       '<button class="field position-trigger clock-zone-trigger" type="button" data-clock-open aria-haspopup="dialog" aria-controls="clock-zone-picker" ' +
-      'aria-expanded="false" aria-label="Time zone for ' + label + '"><span>' + label + '</span><span class="position-chevron" aria-hidden="true"></span></button>' +
+      'aria-expanded="false" aria-label="Zona horaria de ' + label + '"><span>' + label + '</span><span class="position-chevron" aria-hidden="true"></span></button>' +
       '<div class="clock-controls">' + widgetDimensionControls(bar, escape(id), label, scale) +
-      '<div class="clock-color"><span>Color</span>' + colorPicker.trigger(clock.color ?? widget.accent, "Label color for " + zone, true) + '</div>' +
-      (widget.clockSupportsSeconds ? toggle("Seconds", '<input type="checkbox" data-clock-property="seconds" aria-label="Show seconds for ' +
+      '<div class="clock-color"><span>Color</span>' + colorPicker.trigger(clock.color ?? widget.accent, "Color del texto de " + zone, true) + '</div>' +
+      (widget.clockSupportsSeconds ? toggle("Segundos", '<input type="checkbox" data-clock-property="seconds" aria-label="Mostrar segundos en ' +
         label + '"' + (clock.showSeconds ? " checked" : "") + '>') : "") +
-      '<button type="button" class="button ghost clock-remove" data-clock-remove aria-label="Remove ' + label + ' clock">Remove</button></div></div>';
+      '<button type="button" class="button ghost clock-remove" data-clock-remove aria-label="Quitar reloj de ' + label + '">Quitar</button></div></div>';
   }
 
   /** Normalizes accents and separators for matching city names or IANA zone IDs. */
@@ -43,16 +43,17 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
   function updateOptions() {
     if (!selection) return;
     const terms = searchKey(search.value.trim()).split(/\s+/).filter(Boolean);
-    const matches = selection.zones.filter(zone => {
+    const matches = selection.choices.filter(zone => {
       const text = searchKey(zone.label + " " + zone.value);
       return terms.every(term => text.includes(term));
     });
     options.innerHTML = matches.map(zone => {
       const selected = zone.value === selection.zone;
-      return '<button type="button" class="position-option clock-zone-option" data-clock-zone="' + escape(zone.value) +
+      return '<button type="button" class="position-option clock-zone-option" data-picker-value="' + escape(zone.value) +
         '" aria-pressed="' + selected + '"><span>' + escape(zone.label) + '</span><small>' +
-        (zone.value === "local" ? "Windows time zone" : escape(zone.value)) + '</small></button>';
+        escape(zone.subtitle ?? zone.value) + '</small></button>';
     }).join("");
+    empty.textContent = selection.empty;
     empty.hidden = matches.length > 0;
     options.scrollTop = 0;
   }
@@ -70,12 +71,15 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
     picker.style.top = Math.max(10, Math.min(top, innerHeight - picker.offsetHeight - 10)) + "px";
   }
 
-  /** Opens the picker for either a new clock or an existing clock. */
-  function open(trigger, bar, widget, clock) {
+  /** Opens the anchored picker with the choices and commit action supplied by its control. */
+  function openPicker(trigger, config) {
     if (selection?.trigger === trigger) return close();
     close(false);
-    selection = { trigger, barId: bar.id, widgetId: widget.id, clockId: clock?.id,
-      zone: clock?.zone, zones: widget.clockZones };
+    selection = { trigger, ...config };
+    picker.setAttribute("aria-label", config.title);
+    search.setAttribute("aria-label", config.searchLabel);
+    search.placeholder = config.placeholder;
+    options.setAttribute("aria-label", config.optionsLabel);
     search.value = "";
     updateOptions();
     trigger.setAttribute("aria-expanded", "true");
@@ -104,7 +108,7 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
     const clock = bar.clocks?.find(item => item.id === clockId);
     if (button.hasAttribute("data-color-open") && clock) {
       colorPicker.open({
-        title: "Clock label color", value: clock.color ?? widget.accent,
+        title: "Color del texto del reloj", value: clock.color ?? widget.accent,
         commit: value => send("editBarClock", { barId: bar.id, widgetId: widget.id, clockId, property: "color", value })
       });
       return;
@@ -113,7 +117,13 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
       send("editBarClock", { barId: bar.id, widgetId: widget.id, clockId, property: "remove" });
       return;
     }
-    open(button, bar, widget, clock);
+    openPicker(button, {
+      title: "Seleccionar una zona horaria", searchLabel: "Buscar zonas horarias", placeholder: "Buscar ciudades o zonas horarias…",
+      optionsLabel: "Zonas horarias", empty: "No se encontraron zonas horarias.", zone: clock?.zone,
+      choices: widget.clockZones.map(zone => zone.value === "local" ? { ...zone, subtitle: "Zona horaria de Windows" } : zone),
+      commit: value => send("editBarClock", { barId: bar.id, widgetId: widget.id, clockId: clock?.id,
+        property: clock ? "zone" : "add", value })
+    });
   });
 
   workspace.addEventListener("change", event => {
@@ -136,11 +146,11 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
     positionPicker();
   });
   picker.addEventListener("click", event => {
-    const button = event.target.closest("[data-clock-zone]");
+    const button = event.target.closest("[data-picker-value]");
     if (!button || !selection) return;
-    const { barId, widgetId, clockId } = selection;
+    const { commit } = selection;
     close();
-    send("editBarClock", { barId, widgetId, clockId, property: clockId ? "zone" : "add", value: button.dataset.clockZone });
+    commit(button.dataset.pickerValue);
   });
 
   picker.addEventListener("keydown", event => {
@@ -167,5 +177,5 @@ function createBarClockEditor({ workspace, send, activeBar, findWidget, escape, 
   });
   workspace.addEventListener("scroll", positionPicker);
   window.addEventListener("resize", positionPicker);
-  return { render, close };
+  return { render, close, openPicker };
 }

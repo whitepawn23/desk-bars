@@ -15,7 +15,7 @@ public sealed class UploadWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public string Id => "upload";
     /// <inheritdoc/>
-    public string Name => "Upload";
+    public string Name => "Subida";
     /// <inheritdoc/>
     public string Category => "Network";
     /// <inheritdoc/>
@@ -23,14 +23,14 @@ public sealed class UploadWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(MaximumSeconds: 60);
     /// <inheritdoc/>
-    public string Description => "Shows current upload speed and its recent history.";
+    public string Description => "Muestra la velocidad actual de subida y su historial reciente.";
     /// <inheritdoc/>
-    public string Tooltip => "Current upload rate.";
+    public string Tooltip => "Velocidad actual de subida.";
     /// <inheritdoc/>
     public string Accent => "#FA8180";
     /// <inheritdoc/>
     public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 156,
-        CompactHeaderWidth: 62, CompactBodyWidth: 80)
+        CompactHeaderWidth: 62, CompactBodyWidth: 102)
     {
         DetailHeaderWidth = 104,
         DetailReadout = new(20, ShowTrend: true),
@@ -39,10 +39,10 @@ public sealed class UploadWidget : IDeskBarsWidget
     });
 
     /// <inheritdoc/>
-    public ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
+    public async ValueTask<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var rate = sampler.Read().Upload;
+        var rate = (await sampler.ReadAsync(cancellationToken).ConfigureAwait(false)).Upload;
         if (rate is double sample)
         {
             if (history.Count == HistoryLength) history.Dequeue();
@@ -51,9 +51,9 @@ public sealed class UploadWidget : IDeskBarsWidget
 
         var samples = history.ToArray();
         var detail = NetworkRateSampler.DescribeDirection(Name, rate, samples);
-        return ValueTask.FromResult(new WidgetReading(NetworkRateSampler.FormatDirectionalRate(rate), Detail: detail)
+        return new WidgetReading(NetworkRateSampler.FormatDirectionalRate(rate), Detail: detail)
         {
             Trends = [new WidgetTrend(Name, Accent, samples)]
-        });
+        };
     }
 }

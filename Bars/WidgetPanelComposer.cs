@@ -8,8 +8,8 @@ namespace DesktopBars;
 
 /// <summary>Owns the rendered sections and body-width adjustment for one widget presentation.</summary>
 internal sealed class WidgetPanelVisual(WidgetPanelLayout layout, WidgetPresentationMode mode, Grid root,
-    IReadOnlyDictionary<WidgetRegion, WidgetRegionVisual> regions, FrameworkElement? bodyContent,
-    WidgetLoader? loader, IReadOnlyList<WidgetIndicatorVisual> indicators)
+    IReadOnlyDictionary<WidgetRegion, WidgetRegionVisual> regions, ContentPresenter loadingPresenter,
+    WidgetLoader loader, IReadOnlyList<WidgetIndicatorVisual> indicators)
 {
     private readonly WidgetPanelLayout layout = layout;
     private readonly WidgetPresentationMode mode = mode;
@@ -21,10 +21,16 @@ internal sealed class WidgetPanelVisual(WidgetPanelLayout layout, WidgetPresenta
     internal Grid Root { get; } = root;
     /// <summary>The natural body width declared by the widget.</summary>
     internal double BodyWidth => layout.Body?.Width ?? 0;
-    /// <summary>The dynamic content displayed in the body.</summary>
-    internal FrameworkElement? BodyContent { get; } = bodyContent;
     /// <summary>The shared loader placed over the body region.</summary>
-    internal WidgetLoader? Loader { get; } = loader;
+    internal WidgetLoader Loader { get; } = loader;
+
+    /// <summary>Replaces the readout visually while preserving its layout slot and the widget's own opacity.</summary>
+    internal void SetLoading(bool loading)
+    {
+        loadingPresenter.Opacity = loading ? 0 : 1;
+        Loader.Margin = loadingPresenter.Margin;
+        Loader.SetLoading(loading);
+    }
     /// <summary>Host-owned activity and status indicators attached to this panel.</summary>
     internal IReadOnlyList<WidgetIndicatorVisual> Indicators { get; } = indicators;
     /// <summary>The natural horizontal size after applying an optional body width.</summary>
@@ -90,10 +96,11 @@ internal static class WidgetPanelComposer
 
     /// <summary>Builds the region grid and calls each widget's content factories on the UI thread.</summary>
     internal static WidgetPanelVisual Build(WidgetPanelLayout layout, WidgetPresentationMode mode,
-        IWidgetRenderContext context, Brush accent, Func<WidgetIndicatorKind, WidgetActivityIndicator> createIndicator,
+        IWidgetRenderContext context, Func<WidgetIndicatorKind, WidgetActivityIndicator> createIndicator,
         bool unreadActivity)
     {
-        if (mode == WidgetPresentationMode.Compact && layout.Footer is not null)
+        if (mode == WidgetPresentationMode.Compact && layout.Footer is not null &&
+            (layout.Header is not null || layout.Body is not null))
             layout = layout with
             {
                 Footer = null,
@@ -116,8 +123,6 @@ internal static class WidgetPanelComposer
             ClipToBounds = true
         };
         var regions = new Dictionary<WidgetRegion, WidgetRegionVisual>();
-        var contentByRegion = new Dictionary<WidgetRegion, FrameworkElement?>();
-        var loader = layout.Body is null ? null : new WidgetLoader(accent);
 
         foreach (var region in Enum.GetValues<WidgetRegion>())
         {
@@ -130,7 +135,7 @@ internal static class WidgetPanelComposer
             catch (Exception error)
             {
                 Debug.WriteLine(error);
-                content = new TextBlock { Text = "Widget content unavailable", Foreground = Brushes.OrangeRed };
+                content = new TextBlock { Text = "Contenido del widget no disponible", Foreground = Brushes.OrangeRed };
             }
 
             if (content is not null)
@@ -154,7 +159,6 @@ internal static class WidgetPanelComposer
                 Margin = new Thickness(leadingInset, 0, trailingInset, 0)
             };
             host.Children.Add(presenter);
-            contentByRegion.Add(region, content);
             ColumnDefinition? column = null;
             if (mode == WidgetPresentationMode.Detail)
             {
@@ -172,12 +176,12 @@ internal static class WidgetPanelComposer
             regions.Add(region, new(section, host, column, presenter, region, leadingInset, trailingInset));
         }
 
-        if (loader is not null && regions.TryGetValue(WidgetRegion.Body, out var body))
+        var loadingRegion = regions.GetValueOrDefault(WidgetRegion.Body) ?? regions.Values.First();
+        var loader = new WidgetLoader(BarPalette.CreateBrush(context.Accent, 100))
         {
-            Grid.SetRow(loader, 0);
-            Grid.SetColumn(loader, 0);
-            body.Host.Children.Add(loader);
-        }
+            HorizontalAlignment = Horizontal(loadingRegion.Layout.Anchor)
+        };
+        loadingRegion.Host.Children.Add(loader);
 
         var indicators = new List<WidgetIndicatorVisual>();
         foreach (var placement in layout.Indicators)
@@ -192,7 +196,7 @@ internal static class WidgetPanelComposer
             indicators.Add(new(placement, indicator, isVisible));
         }
 
-        return new WidgetPanelVisual(layout, mode, root, regions, contentByRegion.GetValueOrDefault(WidgetRegion.Body), loader, indicators);
+        return new WidgetPanelVisual(layout, mode, root, regions, loadingRegion.Presenter, loader, indicators);
     }
 
     /// <summary>Maps a horizontal anchor to WPF alignment.</summary>

@@ -9,8 +9,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets/DeskBars.ico</ApplicationIcon>
     <AssemblyName>DesktopBars</AssemblyName>
-    <Product>DeskBars</Product>
-    <Version>0.5.2</Version>
+    <Product>Desk Bars</Product>
+    <Version>0.5.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="WidgetSdk/**/*.cs;Widgets/**/*.cs;dist/Widgets/**/*.cs" />
@@ -18,11 +18,12 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     <Resource Include="assets/DeskBars.ico" />
-    <Content Include="Ui/**/*;Widgets/*.cs;Widgets/Shared/*.cs;Widgets/assets/img/**/*.png" CopyToOutputDirectory="PreserveNewest"
+    <Content Include="Ui/**/*;Widgets/*.cs;Widgets/shared/*.cs;Widgets/assets/img/**/*.png;Widgets/assets/data/CalendarioTributario/*.csv" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="assets/DeskBarsMark.png" Link="Ui/DeskBarsMark.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
+  <!-- Runtime Roslyn compilation needs reference assemblies in the published layout, independent of an installed SDK. -->
   <Target Name="CollectWidgetReferences" DependsOnTargets="ResolveReferences">
     <ItemGroup>
       <WidgetCompileReference Include="@(ReferencePath)" Condition="'%(ReferencePath.FrameworkReferenceName)' == 'Microsoft.NETCore.App' Or '%(ReferencePath.Filename)' == 'DesktopBars.WidgetSdk'" />

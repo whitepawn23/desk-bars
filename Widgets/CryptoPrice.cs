@@ -26,15 +26,18 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
     private WidgetReading? lastReading;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "crypto-price";
     /// <inheritdoc/>
-    public string Name => "Crypto Price";
+    public string Name => "Precio de criptomonedas";
     /// <inheritdoc/>
     public string Category => "Finance";
     /// <inheritdoc/>
-    public string Description => "Shows a cryptocurrency's spot price and rolling 24-hour change.";
+    public string Description => "Muestra el precio al contado de una criptomoneda y su variación en las últimas 24 horas.";
     /// <inheritdoc/>
-    public string Tooltip => "Binance Spot market data. Prices are quoted in USDT and can vary across exchanges.";
+    public string Tooltip => "Datos de Binance Spot. Los precios se cotizan en USDT y pueden variar entre plataformas.";
     /// <inheritdoc/>
     public string Accent => "#E5B95C";
     /// <inheritdoc/>
@@ -76,12 +79,12 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(300, 60, 900)
     {
-        Options = [new("60", "1 minute"), new("300", "5 minutes"), new("900", "15 minutes")]
+        Options = [new("60", "1 minuto"), new("300", "5 minutos"), new("900", "15 minutos")]
     };
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("asset", "Cryptocurrency", "BTCUSDT", Required: true)
+        new("asset", "Criptomoneda", "BTCUSDT", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Options = Assets.Select(asset => new WidgetSettingOption(asset.Symbol, asset.Name)).ToArray()
@@ -93,7 +96,7 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
     {
         var symbol = context.Parameter("asset", "BTCUSDT");
         if (!AssetBySymbol.TryGetValue(symbol, out var asset))
-            return new("—", Detail: "Choose a supported cryptocurrency in the widget settings.") { Title = Name };
+            return new("—", Detail: "Selecciona una criptomoneda disponible en la configuración del widget.") { Title = Name };
         if (!string.Equals(lastSymbol, symbol, StringComparison.OrdinalIgnoreCase))
         {
             lastSymbol = symbol;
@@ -103,6 +106,8 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
         try
         {
             var url = "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=" + Uri.EscapeDataString(asset.Symbol);
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             using var response = await Client.GetAsync(url, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -114,8 +119,8 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
             error is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or FormatException)
         {
             return lastReading is { } saved
-                ? saved with { Detail = saved.Detail + "\nRefresh unavailable; showing the last quote." }
-                : new("—", Detail: $"No current Binance quote is available for {asset.Symbol}.") { Title = AssetName(asset) };
+                ? saved with { Detail = saved.Detail + "\nSe muestra la última cotización disponible. No se pudo actualizar." }
+                : new("—", Detail: $"No hay una cotización actual de Binance para {asset.Symbol}.") { Title = AssetName(asset) };
         }
     }
 
@@ -130,15 +135,15 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
         var pair = PairName(asset.Symbol);
         var changeText = change.ToString("+0.00;-0.00;0.00", Format) + "%";
         var detail = $"{asset.Name}\n{pair}: {FormatPrice(price)} USDT\n" +
-            $"24-hour change: {changeText}\n24-hour high: {FormatPrice(high)} USDT · low: {FormatPrice(low)} USDT\n" +
-            $"24-hour volume: {FormatPrice(volume)} USDT";
+            $"Variación en 24 h: {changeText}\nMáx. en 24 h: {FormatPrice(high)} USDT · mín.: {FormatPrice(low)} USDT\n" +
+            $"Volumen en 24 h: {FormatPrice(volume)} USDT";
         return new(FormatPrice(price), Detail: detail)
         {
             Title = AssetName(asset),
             Summary = changeText,
             SummaryColor = WidgetVisuals.SignedChangeColor(change),
-            CardFooter = $"24h range: {FormatPrice(low)}–{FormatPrice(high)} USDT",
-            TooltipFooter = "Source: Binance Spot"
+            CardFooter = $"Rango 24 h: {FormatPrice(low)}–{FormatPrice(high)} USDT",
+            TooltipFooter = "Fuente: Binance Spot"
         };
     }
 
@@ -146,10 +151,10 @@ public sealed class CryptoPriceWidget : IDeskBarsWidget
     private static decimal Decimal(JsonElement data, string property)
     {
         if (!data.TryGetProperty(property, out var value))
-            throw new FormatException($"Binance omitted {property}.");
+            throw new FormatException($"Binance omitió el campo {property}.");
         var text = value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
         if (!decimal.TryParse(text, NumberStyles.Number, Format, out var number))
-            throw new FormatException($"Binance returned an invalid {property}.");
+            throw new FormatException($"Binance devolvió un valor inválido para {property}.");
         return number;
     }
 

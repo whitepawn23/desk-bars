@@ -33,20 +33,23 @@ public sealed class AirQualityWidget : IDeskBarsWidget
     private WidgetReading? lastReading;
 
     /// <inheritdoc/>
+    public bool ReportsDataRequests => true;
+
+    /// <inheritdoc/>
     public string Id => "air-quality";
     /// <inheritdoc/>
-    public string Name => "Air Quality";
+    public string Name => "Calidad del aire";
     /// <inheritdoc/>
     public string Category => "Environment";
     /// <inheritdoc/>
-    public string Description => "Shows the modeled air quality index and particulate levels for a selected city.";
+    public string Description => "Muestra el índice estimado de calidad del aire y los niveles de partículas de la ciudad seleccionada.";
     /// <inheritdoc/>
-    public string Tooltip => "Modeled air quality estimate from Open-Meteo and CAMS, not a local sensor reading.";
+    public string Tooltip => "Estimación de calidad del aire de Open-Meteo y CAMS basada en modelos.";
     /// <inheritdoc/>
     public string Accent => "#8FC7B1";
     /// <inheritdoc/>
-    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 178,
-        CompactHeaderWidth: 104, CompactBodyWidth: 118)
+    public WidgetPresentation Presentation => WidgetPresentation.Standard(new(DetailBodyWidth: 232,
+        CompactHeaderWidth: 112, CompactBodyWidth: 190)
     {
         DetailHeaderWidth = 118,
         DetailFooterWidth = 104,
@@ -64,12 +67,12 @@ public sealed class AirQualityWidget : IDeskBarsWidget
     /// <inheritdoc/>
     public WidgetRefresh Refresh => new(1800, 900, 3600)
     {
-        Options = [new("900", "15 minutes"), new("1800", "30 minutes"), new("3600", "1 hour")]
+        Options = [new("900", "15 minutos"), new("1800", "30 minutos"), new("3600", "1 hora")]
     };
     /// <inheritdoc/>
     public IReadOnlyList<WidgetSetting> Settings { get; } =
     [
-        new("city", "City", "bogota", Required: true)
+        new("city", "Ciudad", "bogota", Required: true)
         {
             Kind = WidgetSettingKind.Dropdown,
             Options = Cities.Select(city => new WidgetSettingOption(city.Id, city.Name)).ToArray()
@@ -81,7 +84,7 @@ public sealed class AirQualityWidget : IDeskBarsWidget
     {
         var cityId = context.Parameter("city", "bogota");
         if (!CityById.TryGetValue(cityId, out var city))
-            return new("—", Detail: "Choose a supported city in the widget settings.") { Title = Name };
+            return new("—", Detail: "Selecciona una ciudad disponible en la configuración del widget.") { Title = Name };
         if (!string.Equals(lastCity, city.Id, StringComparison.OrdinalIgnoreCase))
         {
             lastCity = city.Id;
@@ -93,6 +96,8 @@ public sealed class AirQualityWidget : IDeskBarsWidget
             var url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" +
                 city.Latitude.ToString("0.####", Format) + "&longitude=" + city.Longitude.ToString("0.####", Format) +
                 "&current=us_aqi,pm2_5,pm10&timezone=" + Uri.EscapeDataString(city.TimeZone);
+            cancellationToken.ThrowIfCancellationRequested();
+            using var request = context.BeginDataRequest();
             using var response = await Client.GetAsync(url, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -104,9 +109,9 @@ public sealed class AirQualityWidget : IDeskBarsWidget
             error is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or FormatException)
         {
             return lastReading is { } saved
-                ? saved with { Detail = saved.Detail + "\nRefresh unavailable; showing the last reading." }
-                : new WidgetReading("—", Detail: $"Air quality is unavailable for {city.Name}.")
-                { Title = city.Name, TooltipFooter = "Source: Open-Meteo · CAMS" };
+                ? saved with { Detail = saved.Detail + "\nSe muestra la última medición disponible. No se pudo actualizar." }
+                : new WidgetReading("—", Detail: $"No hay datos de calidad del aire para {city.Name}.")
+                { Title = city.Name, TooltipFooter = "Fuente: Open-Meteo · CAMS" };
         }
     }
 
@@ -117,28 +122,29 @@ public sealed class AirQualityWidget : IDeskBarsWidget
         var aqi = current.GetProperty("us_aqi").GetInt32();
         var pm25 = current.GetProperty("pm2_5").GetDouble();
         var pm10 = current.GetProperty("pm10").GetDouble();
-        var time = current.GetProperty("time").GetString() ?? "Unknown";
+        var time = current.GetProperty("time").GetString() ?? "Hora desconocida";
         var category = CategoryFor(aqi);
-        var detail = $"{city.Name}\nUnited States AQI: {aqi} · {category}\n" +
+        var detail = $"{city.Name}\nÍndice de calidad del aire (EE. UU.): {aqi} · {category}\n" +
             $"PM2.5: {pm25.ToString("0.0", Format)} μg/m³ · PM10: {pm10.ToString("0.0", Format)} μg/m³\n" +
-            $"Model estimate for {time} ({city.TimeZone})";
-        return new($"{aqi} · {category}", Detail: detail)
+            $"Estimación del modelo para{time} ({city.TimeZone})";
+        var label = aqi is > 100 and <= 150 ? "Grupos sensibles" : category;
+        return new($"{aqi} · {label}", Detail: detail)
         {
             Title = city.Name,
             Summary = $"PM2.5 {pm25.ToString("0.0", Format)}",
-            TooltipFooter = "Source: Open-Meteo · CAMS"
+            TooltipFooter = "Fuente: Open-Meteo · CAMS"
         };
     }
 
     /// <summary>Maps the U.S. AQI scale to its standard public health category.</summary>
     private static string CategoryFor(int aqi) => aqi switch
     {
-        <= 50 => "Good",
-        <= 100 => "Moderate",
-        <= 150 => "Unhealthy for sensitive groups",
-        <= 200 => "Unhealthy",
-        <= 300 => "Very unhealthy",
-        _ => "Hazardous"
+        <= 50 => "Buena",
+        <= 100 => "Moderada",
+        <= 150 => "Dañina para grupos sensibles",
+        <= 200 => "Dañina",
+        <= 300 => "Muy dañina",
+        _ => "Peligrosa"
     };
 
     /// <summary>One selectable city and its forecast coordinates and time zone.</summary>

@@ -17,12 +17,12 @@ public partial class BarWindow
     {
         var tileId = TileId(widget, clock, instance);
         var mode = bar.CompactWidgets ? WidgetPresentationMode.Compact : WidgetPresentationMode.Detail;
-        var accent = BarPalette.CreateBrush(clock?.Color ?? widget.Accent, 100);
+        var accent = BarPalette.Normalize(clock?.Color ?? widget.Accent) ?? BarPalette.DefaultAccent;
         var reading = GetCurrentReading(widget, clock, instance);
-        var context = new WidgetRenderState(widget.Name, clock?.Color ?? widget.Accent, mode,
+        var context = new WidgetRenderState(widget.Name, accent, mode,
             reading, ResolveIcon(widget, reading));
         var layout = mode == WidgetPresentationMode.Compact ? widget.Presentation.Compact : widget.Presentation.Detail;
-        var surface = WidgetPanelComposer.Build(layout, mode, context, accent,
+        var surface = WidgetPanelComposer.Build(layout, mode, context,
             _ => new WidgetActivityIndicator(), widgets.HasUnreadActivity(widget.Id));
         var action = clock is null ? widgets.GetAction(widget.Id) : null;
         FrameworkElement panel = surface.Root;
@@ -60,23 +60,31 @@ public partial class BarWindow
             AutomationProperties.SetName(actionButton, widget.Name);
             actionButton.Click += (_, _) =>
             {
-                if (actionPopup is { IsOpen: true } || widgets.GetAction(widget.Id) is not { } configuredAction) return;
-                actionPopup = new WidgetActionPopup(widget.Name, configuredAction);
+                if (actionPopup is { IsOpen: true } || widgets.GetAction(widget.Id, bar, tileId) is not { } configuredAction) return;
+                actionPopup = new WidgetActionPopup(widget.Name, configuredAction with
+                {
+                    RunAsync = (progress, token) =>
+                    {
+                        var work = configuredAction.RunAsync(progress, token);
+                        widgets.TrackLoading(tileId, work, bar);
+                        return work;
+                    }
+                });
                 actionPopup.OpenAndStart(actionButton);
             };
         }
         else
         {
-            panel.MouseLeftButtonUp += (_, _) => OpenWidgetLink(widget.Id);
+            panel.MouseLeftButtonUp += (_, _) => OpenWidgetLink(widget.Id, tileId);
             panel.KeyDown += (_, args) =>
             {
                 if (args.Key is Key.Enter or Key.Space)
-                    args.Handled = OpenWidgetLink(widget.Id);
+                    args.Handled = OpenWidgetLink(widget.Id, tileId);
             };
         }
 
         var tile = new Tile(widget, panel, tooltip, actionButton, clock, instance,
-            surface.Loader, liveTooltipIndicator, tooltipVisual, surface, context);
+            liveTooltipIndicator, tooltipVisual, surface, context);
         Tiles.Children.Add(container);
         widgetCards.Add(tileId, container);
         tiles.Add(tileId, tile);
@@ -87,7 +95,15 @@ public partial class BarWindow
     private WidgetReading GetCurrentReading(WidgetInfo widget, BarClock? clock, BarWidgetInstance? instance) =>
         clock is { } assignment && widget.Clock is { } clockReader
             ? ReadClock(clockReader, DateTimeOffset.Now, assignment)
-            : instance is { } configured ? widgets.ReadBarWidget(bar, configured.Id) : widgets.Read(widget.Id);
+            : instance is { } configured ? ReadConfiguredTile(widget, configured) : widgets.Read(widget.Id);
+
+    private WidgetReading ReadConfiguredTile(WidgetInfo widget, BarWidgetInstance instance)
+    {
+        var reading = widgets.ReadBarWidget(bar, instance.Id);
+        return widget.Id == MainWindow.ExchangeRateWidgetId && reading.Title is null
+            ? reading with { Title = instance.Label }
+            : reading;
+    }
 
     /// <summary>Resolves a reading-selected icon without loading any image during display updates.</summary>
     private static ImageSource? ResolveIcon(WidgetInfo widget, WidgetReading reading) =>
@@ -122,10 +138,8 @@ public partial class BarWindow
     private void DisplayComposedTile(string id, Tile tile, WidgetReading reading)
     {
         if (tile.Surface is not { } surface || tile.RenderContext is not { } context) return;
-        var loading = GetTileLoading(tile);
+        var loading = widgets.IsLoading(bar, id, tile.Widget.Id, tile.Instance?.Id);
         context.Update(reading, loading, ResolveIcon(tile.Widget, reading));
-        surface.Loader?.SetLoading(loading);
-        if (surface.BodyContent is { } body) body.Opacity = loading ? 0 : 1;
 
         foreach (var indicator in surface.Indicators)
         {
@@ -143,12 +157,14 @@ public partial class BarWindow
             }
         }
 
-        var link = reading.Link is { IsAbsoluteUri: true, Scheme: "https" };
+        surface.SetLoading(loading);
+
+        var link = tile.Widget.Id == TaxCalendarWindow.WidgetId || reading.Link is { IsAbsoluteUri: true, Scheme: "https" };
         tile.Panel.Focusable = link;
         tile.Panel.Cursor = link ? Cursors.Hand : null;
         AutomationProperties.SetName(tile.Panel,
-            $"{context.Heading} {(loading ? "Loading" : reading.Value)}");
-        var tooltipText = loading ? "Loading…" : reading.Tooltip ?? reading.Detail;
+            $"{context.Heading} {(loading ? "Cargando" : reading.Value)}");
+        var tooltipText = loading ? "Cargando…" : reading.Tooltip ?? reading.Detail;
         if (string.IsNullOrWhiteSpace(tooltipText))
             tooltipText = widgets.ReadTooltip(tile.Widget.Id) ?? tile.Widget.Tooltip;
         var isLive = reading.Status == WidgetReadingStatus.Live;
@@ -158,13 +174,9 @@ public partial class BarWindow
         {
             object tooltipContent = HasIndicator(tile.Widget, WidgetIndicatorKind.Status)
                 ? new StatusTooltip(string.IsNullOrWhiteSpace(tooltipText) ? tile.Widget.Tooltip : tooltipText!,
-                    isLive ? "Live" : null, tile.LiveTooltipIndicator)
+                    isLive ? "En vivo" : null, tile.LiveTooltipIndicator)
                 : string.IsNullOrWhiteSpace(tooltipText) ? tile.Widget.Tooltip : tooltipText!;
             if (!Equals(tile.ToolTip.Content, tooltipContent)) tile.ToolTip.Content = tooltipContent;
         }
     }
-
-    /// <summary>Returns the pending-first-read state for this clock, widget, or configured bar instance.</summary>
-    private bool GetTileLoading(Tile tile) => tile.Clock is null &&
-        widgets.IsLoading(bar, tile.Widget.Id, tile.Instance?.Id);
 }

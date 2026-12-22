@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualBasic.FileIO;
+using DesktopBars.WidgetSdk;
 
 /// <summary>Owns the official GTFS timetable cache and the interpretation of live trip updates.</summary>
 internal sealed class TransMilenioFeed
@@ -35,23 +36,24 @@ internal sealed class TransMilenioFeed
     private DateTimeOffset nextCheck;
 
     /// <summary>Loads route metadata from the current official archive, reusing it across lookups.</summary>
-    internal async Task<Catalog> GetCatalogAsync(CancellationToken token)
+    internal async Task<Catalog> GetCatalogAsync(CancellationToken token, WidgetContext context = default)
     {
         await gate.WaitAsync(token).ConfigureAwait(false);
-        try { return await LoadCatalogAsync(token).ConfigureAwait(false); }
+        try { return await LoadCatalogAsync(token, context).ConfigureAwait(false); }
         finally { gate.Release(); }
     }
 
     /// <summary>Indexes stop times for the selected route only and keeps a small cache of recent routes.</summary>
-    internal async Task<RouteSchedule?> GetRouteAsync(string routeId, CancellationToken token)
+    internal async Task<RouteSchedule?> GetRouteAsync(string routeId, CancellationToken token, WidgetContext context = default)
     {
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            var data = await LoadCatalogAsync(token).ConfigureAwait(false);
+            var data = await LoadCatalogAsync(token, context).ConfigureAwait(false);
             if (!data.Routes.TryGetValue(routeId, out var route)) return null;
             if (routes.TryGetValue(routeId, out var cached)) return cached;
 
+            using var request = context.BeginDataRequest();
             var schedule = await Task.Run(() => IndexRoute(data, route, token), token).ConfigureAwait(false);
             if (routes.Count == MaxCachedRoutes) routes.Remove(routes.Keys.First());
             routes.Add(routeId, schedule);
@@ -61,9 +63,10 @@ internal sealed class TransMilenioFeed
     }
 
     /// <summary>Checks for an updated schedule without discarding a working archive on network failure.</summary>
-    private async Task<Catalog> LoadCatalogAsync(CancellationToken token)
+    private async Task<Catalog> LoadCatalogAsync(CancellationToken token, WidgetContext context)
     {
         if (catalog is not null && DateTimeOffset.UtcNow < nextCheck) return catalog;
+        using var request = context.BeginDataRequest();
         var archivePath = Path.Combine(CacheFolder, "schedule.zip");
         var sourcePath = Path.Combine(CacheFolder, "source.txt");
         if (catalog is null && File.Exists(archivePath))
@@ -86,7 +89,7 @@ internal sealed class TransMilenioFeed
             if (source is not null) nextCheck = DateTimeOffset.UtcNow.AddHours(8);
         }
         catch (Exception error) when (!token.IsCancellationRequested && IsSourceError(error) && catalog is not null) { }
-        return catalog ?? throw new InvalidDataException("No official TransMilenio timetable is available.");
+        return catalog ?? throw new InvalidDataException("El horario oficial de TransMilenio no está disponible.");
     }
 
     /// <summary>Finds the newest named archive on the official TransMilenio storage path.</summary>
@@ -121,7 +124,7 @@ internal sealed class TransMilenioFeed
             using var response = await Client.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength > MaxArchiveBytes)
-                throw new InvalidDataException("The published timetable exceeds the supported archive size.");
+                throw new InvalidDataException("El archivo del horario publicado supera el tamaño permitido.");
 
             await using (var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false))
             await using (var file = File.Create(temporary))
@@ -146,7 +149,7 @@ internal sealed class TransMilenioFeed
         while ((count = await source.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false)) != 0)
         {
             total += count;
-            if (total > maximum) throw new InvalidDataException("The provider response exceeds the supported size.");
+            if (total > maximum) throw new InvalidDataException("La respuesta del proveedor supera el tamaño permitido.");
             await target.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
         }
     }
@@ -171,7 +174,7 @@ internal sealed class TransMilenioFeed
         var version = Rows(archive, "feed_info.txt", optional: true).FirstOrDefault()?.GetValueOrDefault("feed_end_date");
         token.ThrowIfCancellationRequested();
         if (routes.Count == 0 || stops.Count == 0 || (rules.Count == 0 && exceptions.Count == 0) || archive.GetEntry("stop_times.txt") is null)
-            throw new InvalidDataException("The archive does not contain the expected timetable tables.");
+            throw new InvalidDataException("El archivo no contiene las tablas esperadas del horario.");
         return new(archivePath, version is { Length: 8 } ? $"vigente hasta {Day(version):dd/MM/yyyy}" : "GTFS", routes, stops, rules, exceptions);
     }
 
@@ -190,9 +193,9 @@ internal sealed class TransMilenioFeed
     {
         var entry = archive.GetEntry(name);
         if (entry is null && optional) yield break;
-        using var parser = new TextFieldParser((entry ?? throw new InvalidDataException($"Missing {name}")).Open());
+        using var parser = new TextFieldParser((entry ?? throw new InvalidDataException($"Falta {name}")).Open());
         parser.SetDelimiters(",");
-        var columns = parser.ReadFields() ?? throw new InvalidDataException($"Missing columns in {name}.");
+        var columns = parser.ReadFields() ?? throw new InvalidDataException($"Faltan columnas en {name}.");
         while (!parser.EndOfData)
         {
             var fields = parser.ReadFields();
@@ -216,7 +219,7 @@ internal sealed class TransMilenioFeed
         var calls = new Dictionary<string, List<StopCall>>(StringComparer.Ordinal);
         var firstByTrip = new Dictionary<string, StopCall>(StringComparer.Ordinal);
         using var table = new StreamReader(archive.GetEntry("stop_times.txt")!.Open());
-        var columns = (table.ReadLine() ?? throw new InvalidDataException("Missing stop time columns.")).Split(',');
+        var columns = (table.ReadLine() ?? throw new InvalidDataException("Faltan columnas de horarios de paradero.")).Split(',');
         var tripColumn = Array.IndexOf(columns, "trip_id");
         var stopColumn = Array.IndexOf(columns, "stop_id");
         var seqColumn = Array.IndexOf(columns, "stop_sequence");
@@ -224,7 +227,7 @@ internal sealed class TransMilenioFeed
         var departureColumn = Array.IndexOf(columns, "departure_time");
         var pickupColumn = Array.IndexOf(columns, "pickup_type");
         if (new[] { tripColumn, stopColumn, seqColumn, arrivalColumn, departureColumn }.Any(index => index < 0))
-            throw new InvalidDataException("Missing required stop time columns.");
+            throw new InvalidDataException("Faltan columnas obligatorias de horarios de paradero.");
         var tripLookup = trips.GetAlternateLookup<ReadOnlySpan<char>>();
         var stopLookup = data.Stops.GetAlternateLookup<ReadOnlySpan<char>>();
         while (table.ReadLine() is { } line)
@@ -356,23 +359,38 @@ internal sealed class TransMilenioFeed
     internal sealed record LiveResult(DateTimeOffset? Arrival, DateTimeOffset? UpdatedAt, HashSet<TripDay> Excluded);
 
     /// <summary>Reads a bounded official GTFS Realtime response. An outage leaves the timetable available.</summary>
-    internal static async Task<LiveResult> ReadLiveAsync(RouteSchedule route, string stop, DateTimeOffset now, CancellationToken token)
+    internal static async Task<LiveResult> ReadLiveAsync(RouteSchedule route, string stop, DateTimeOffset now,
+        CancellationToken token, WidgetContext context = default)
     {
+        token.ThrowIfCancellationRequested();
         Task<byte[]?> snapshot;
-        lock (LiveGate)
+        IDisposable? request = null;
+        try
         {
-            var requestedAt = DateTimeOffset.UtcNow;
-            if (liveSnapshot is null || requestedAt - liveRequestedAt >= TimeSpan.FromSeconds(10))
+            lock (LiveGate)
             {
-                liveRequestedAt = requestedAt;
-                liveSnapshot = DownloadLiveAsync();
+                var requestedAt = DateTimeOffset.UtcNow;
+                if (liveSnapshot is null || requestedAt - liveRequestedAt >= TimeSpan.FromSeconds(10))
+                {
+                    request = context.BeginDataRequest();
+                    liveRequestedAt = requestedAt;
+                    liveSnapshot = DownloadLiveAsync();
+                }
+                else if (!liveSnapshot.IsCompleted)
+                    // Show the shared request on each waiting tile. A completed snapshot is a cache hit.
+                    request = context.BeginDataRequest();
+                snapshot = liveSnapshot;
             }
-            snapshot = liveSnapshot;
-        }
 
-        var payload = await snapshot.WaitAsync(token).ConfigureAwait(false);
-        try { return payload is null ? new(null, null, []) : ReadLive(payload, route, stop, now); }
-        catch (Exception error) when (IsSourceError(error)) { return new(null, null, []); }
+            // Canceling this waiter leaves the bounded shared download available to other route tiles.
+            var payload = await snapshot.WaitAsync(token).ConfigureAwait(false);
+            return payload is null ? new(null, null, []) : ReadLive(payload, route, stop, now);
+        }
+        catch (Exception error) when (!token.IsCancellationRequested && IsSourceError(error))
+        {
+            return new(null, null, []);
+        }
+        finally { request?.Dispose(); }
     }
 
     /// <summary>Shares a short-lived response across routes while bounding download time and size.</summary>
@@ -560,18 +578,18 @@ internal sealed class TransMilenioFeed
             if (remaining.IsEmpty) return false;
             var tag = Varint();
             field = checked((int)(tag >> 3));
-            if (field == 0) throw new InvalidDataException("Invalid GTFS Realtime tag.");
+            if (field == 0) throw new InvalidDataException("Etiqueta GTFS Realtime inválida.");
             switch (tag & 7)
             {
                 case 0: scalar = Varint(); break;
                 case 1: Take(8); break;
                 case 2:
                     var length = Varint();
-                    if (length > (ulong)remaining.Length) throw new InvalidDataException("Truncated GTFS Realtime message.");
+                    if (length > (ulong)remaining.Length) throw new InvalidDataException("Mensaje GTFS Realtime incompleto.");
                     bytes = Take((int)length);
                     break;
                 case 5: Take(4); break;
-                default: throw new InvalidDataException("Unsupported GTFS Realtime field.");
+                default: throw new InvalidDataException("Campo GTFS Realtime no compatible.");
             }
             return true;
         }
@@ -579,7 +597,7 @@ internal sealed class TransMilenioFeed
         /// <summary>Consumes a length-limited slice of the remaining payload.</summary>
         private ReadOnlySpan<byte> Take(int length)
         {
-            if (length > remaining.Length) throw new InvalidDataException("Truncated GTFS Realtime message.");
+            if (length > remaining.Length) throw new InvalidDataException("Mensaje GTFS Realtime incompleto.");
             var result = remaining[..length];
             remaining = remaining[length..];
             return result;
@@ -597,7 +615,7 @@ internal sealed class TransMilenioFeed
                 value |= (ulong)(next & 127) << bit;
                 if (next < 128) return value;
             }
-            throw new InvalidDataException("Invalid GTFS Realtime numeric field.");
+            throw new InvalidDataException("Campo numérico GTFS Realtime inválido.");
         }
     }
 }

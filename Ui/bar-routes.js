@@ -13,7 +13,7 @@ function createBarRoutes({ workspace, dialogs, render, escape, widgetDimensionCo
     const cards = instances.map(instance => routeCard(bar, widget, instance));
     if (drafts.has(draftId)) cards.push(routeCard(bar, widget));
     return '<div class="bar-clocks">' + cards.join("") +
-      '<button type="button" class="button ghost add-clock" data-action="addTransitRoute"><span class="plus-icon" aria-hidden="true"></span>Add route</button></div>';
+      '<button type="button" class="button ghost add-clock" data-action="addTransitRoute"><span class="plus-icon" aria-hidden="true"></span>Agregar ruta</button></div>';
   }
 
   /** Names a form consistently across editor refreshes. */
@@ -32,15 +32,15 @@ function createBarRoutes({ workspace, dialogs, render, escape, widgetDimensionCo
     const fields = widget.settings.filter(field => field.perInstance).map((field, index) =>
       configurationControls.render({
         ...field, value: values[field.key] ?? field.value, selectedLabel: labels[field.key],
-        placeholder: field.key === "route" ? "Select a route" : "Select a stop"
+        placeholder: field.key === "route" ? "Selecciona una ruta" : "Selecciona un paradero"
       }, id + "-" + index)).join("");
     const key = widget.id + ":" + instance?.id;
     const label = escape(instance?.label ?? widget.name);
     const footer = instance
       ? widgetDimensionControls(bar, escape(key), label, bar.widgetScales[key] ?? 100) +
         '<button type="button" class="button ghost clock-remove" data-action="removeWidgetInstance" data-instance="' +
-        escape(instance.id) + '" aria-label="Remove ' + label + '">Remove</button>'
-      : '<button type="button" class="button ghost clock-remove" data-action="cancelTransitRoute">Cancel</button>';
+        escape(instance.id) + '" aria-label="Quitar ' + label + '">Quitar</button>'
+      : '<button type="button" class="button ghost clock-remove" data-action="cancelTransitRoute">Cancelar</button>';
     return '<form id="' + id + '" class="bar-clock transit-instance" data-inline-widget="' + widgetId + '" data-bar-id="' +
       bar.id + '" data-instance="' + escape(instance?.id) + '"' + (values.stop && !labels.stop ? ' data-resolve-stop' : "") +
       ' novalidate><div class="transit-fields">' + fields +

@@ -84,8 +84,8 @@ public partial class WidgetActionPopup : Popup
         active = test;
         var pending = action.MetricLabels.Select(label => new WidgetActionMetric(label, "—")).ToArray();
         ShowMetrics(pending);
-        Action.Content = "Cancel";
-        Update(new("Working…"));
+        Action.Content = "Cancelar";
+        Update(new("En curso…"));
         IsOpen = true;
 
         var progress = new Progress<WidgetActionProgress>(reading =>
@@ -109,7 +109,7 @@ public partial class WidgetActionPopup : Popup
         }
         catch (OperationCanceledException)
         {
-            Status.Text = test.IsCancellationRequested ? "Canceled" : "The action timed out.";
+            Status.Text = test.IsCancellationRequested ? "Acción cancelada" : "Se agotó el tiempo de espera de la acción.";
         }
         catch (InvalidOperationException error)
         {
@@ -117,7 +117,7 @@ public partial class WidgetActionPopup : Popup
         }
         catch (Exception)
         {
-            Status.Text = "The widget could not complete the action.";
+            Status.Text = "El widget no pudo completar la acción.";
         }
         finally
         {

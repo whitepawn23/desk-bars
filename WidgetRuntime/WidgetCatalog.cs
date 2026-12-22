@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Media;
 using DesktopBars.WidgetSdk;
@@ -20,6 +21,15 @@ internal sealed class WidgetCatalog : IDisposable
     private readonly Dictionary<string, LoadedFile> files = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, WidgetPlugin> plugins = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(BarDefinition Bar, string Id), WidgetPlugin> barPlugins = new();
+
+    // A null bar denotes work shared by all tiles for the widget ID. A bar key uses the rendered tile ID.
+    private readonly Dictionary<(BarDefinition? Bar, string TileId), (Task Task, long Started)> trackedWork = new();
+
+    private readonly Dictionary<(BarDefinition? Bar, string TileId), WidgetRequestState> tileRequests = new();
+
+    internal event Action<string, BarDefinition, string, WidgetReading>? BarNotification;
+    internal event Action? LoadingWorkStarted;
+    private bool activityDelivered;
 
     /// <summary>The local library directory beside the application executable.</summary>
     internal string Folder { get; } = Path.Combine(AppContext.BaseDirectory, "Widgets");
@@ -49,12 +59,12 @@ internal sealed class WidgetCatalog : IDisposable
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            var changedError = Error != "The Widgets folder is unavailable.";
-            Error = "The Widgets folder is unavailable.";
+            var changedError = Error != "La carpeta Widgets no está disponible.";
+            Error = "La carpeta Widgets no está disponible.";
             return changedError;
         }
 
-        var changed = Error == "The Widgets folder is unavailable.";
+        var changed = Error == "La carpeta Widgets no está disponible.";
         var paths = found.Select(file => file.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var path in files.Keys.Where(path => !paths.Contains(path)).ToArray())
         {
@@ -91,9 +101,12 @@ internal sealed class WidgetCatalog : IDisposable
         {
             if (file.Value.Plugin is not { } plugin) continue;
             if (!plugins.TryAdd(plugin.Info.Id, plugin))
-                errorMessage ??= $"{Path.GetFileName(file.Key)} uses a widget ID that is already loaded.";
+                errorMessage ??= $"{Path.GetFileName(file.Key)} usa un identificador de widget que ya está cargado.";
             else
+            {
+                plugin.DataRequestStarted = NotifyLoadingWorkStarted;
                 plugin.Configure(Settings.GetValueOrDefault(plugin.Info.Id));
+            }
         }
 
         Items = plugins.Values.Select(plugin => plugin.Info).ToArray();
@@ -102,10 +115,12 @@ internal sealed class WidgetCatalog : IDisposable
     }
 
     /// <summary>Schedules eligible readings and forwards any newly published activity or notifications.</summary>
-    internal bool Poll(IEnumerable<string> visibleIds, Action<WidgetNotification> notify)
+    internal bool Poll(IEnumerable<string> visibleIds, Action<string, WidgetReading> notify,
+        Action<string, WidgetActivity, Action> notifyActivity)
     {
         var context = new WidgetContext(DateTimeOffset.Now);
-        var activityChanged = false;
+        var activityChanged = activityDelivered;
+        activityDelivered = false;
         foreach (var id in visibleIds.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (DisabledIds.Contains(id) || !plugins.TryGetValue(id, out var plugin) || plugin.Action is not null ||
@@ -113,17 +128,29 @@ internal sealed class WidgetCatalog : IDisposable
                 !plugin.Update(context))
                 continue;
 
-            if (plugin.Reading.Notification is { } notification)
-                notify(notification);
+            if (plugin.Reading.Notification is not null || plugin.Reading.NotificationItems is not null)
+                notify(id, plugin.Reading);
             if (plugin.Reading.Activity is { } activity)
-                activityChanged |= ObserveActivity(id, activity, notify);
+                activityChanged |= ObserveActivity(id, activity, delivered => notifyActivity(id, activity, delivered));
         }
         return activityChanged;
     }
 
     /// <summary>Returns the latest published reading for a widget.</summary>
     internal WidgetReading Read(string id) =>
-        plugins.TryGetValue(id, out var plugin) ? plugin.Reading : new("—", Detail: "Widget unavailable");
+        plugins.TryGetValue(id, out var plugin) ? plugin.Reading : new("—", Detail: "Widget no disponible");
+
+    /// <summary>Invalidates work for one configured, automatic library widget.</summary>
+    internal bool RequestReading(string id)
+    {
+        if (!plugins.TryGetValue(id, out var plugin) || DisabledIds.Contains(id) || !plugin.Configuration.Ready ||
+            plugin.Action is not null || plugin.Info.Clock is not null || plugin.Info.SettingsPerBar) return false;
+        plugin.RequestReading();
+        return true;
+    }
+
+    internal bool HasRequestedRead(string id) =>
+        !DisabledIds.Contains(id) && plugins.GetValueOrDefault(id)?.HasRequestedRead == true;
 
     /// <summary>Expires readings for widgets that no loaded bar currently uses.</summary>
     internal void ResetForNextActivation(IEnumerable<string> ids)
@@ -146,9 +173,14 @@ internal sealed class WidgetCatalog : IDisposable
             var key = (bar, instance.Id);
             active.Add(key);
             if (!barPlugins.TryGetValue(key, out var plugin))
-                barPlugins.Add(key, plugin = prototype.CreateBarInstance());
+            {
+                plugin = prototype.CreateBarInstance();
+                plugin.DataRequestStarted = NotifyLoadingWorkStarted;
+                barPlugins.Add(key, plugin);
+            }
             plugin.Configure(instance.Settings, prototype.Configuration.Values);
-            plugin.Update(context);
+            if (plugin.Update(context) && (plugin.Reading.Notification is not null || plugin.Reading.NotificationItems is not null))
+                BarNotification?.Invoke(prototype.Info.Id, bar, instance.Id, plugin.Reading);
         }
         foreach (var key in barPlugins.Keys.Where(key => !active.Contains(key)).ToArray())
         {
@@ -160,17 +192,51 @@ internal sealed class WidgetCatalog : IDisposable
     /// <summary>Looks up a per-bar reading without borrowing data from another bar.</summary>
     internal WidgetReading ReadBarWidget(BarDefinition bar, string id) =>
         barPlugins.TryGetValue((bar, id), out var plugin) ? plugin.Reading :
-            new("—", Detail: "Configure this widget in the bar's Widgets tab.") { Status = WidgetReadingStatus.NotLive };
+            new("—", Detail: "Configura este widget en la pestaña Widgets de la barra.") { Status = WidgetReadingStatus.NotLive };
 
-    /// <summary>Whether any tile may need to switch from its initial placeholder to a loader.</summary>
-    internal bool HasPendingFirstReads => plugins.Values.Any(plugin => plugin.HasPendingFirstRead) ||
-        barPlugins.Values.Any(plugin => plugin.HasPendingFirstRead);
+    /// <summary>Tracks asynchronous work outside polling, shared or scoped to a tile.</summary>
+    internal void TrackLoading(string tileId, Task? work, BarDefinition? bar = null)
+    {
+        var key = (bar, tileId);
+        if (work is null || work.IsCompleted)
+        {
+            trackedWork.Remove(key);
+            return;
+        }
+        if (trackedWork.TryGetValue(key, out var previous) && ReferenceEquals(previous.Task, work)) return;
+        trackedWork[key] = (work, Stopwatch.GetTimestamp());
+        NotifyLoadingWorkStarted();
+    }
 
-    /// <summary>Reports whether an initial read is pending for a shared widget or a bar instance.</summary>
-    internal bool IsLoading(BarDefinition bar, string widgetId, string? instanceId) =>
-        instanceId is null
+    /// <summary>Whether the loader timer needs to keep checking for work.</summary>
+    internal bool HasPendingLoads
+    {
+        get
+        {
+            foreach (var key in trackedWork.Where(item => item.Value.Task.IsCompleted).Select(item => item.Key).ToArray())
+                trackedWork.Remove(key);
+            return trackedWork.Count != 0 || tileRequests.Values.Any(request => request.IsLoading) || plugins.Values.Any(plugin => plugin.HasPendingRead) ||
+                barPlugins.Values.Any(plugin => plugin.HasPendingRead);
+        }
+    }
+
+    /// <summary>Resolves the loading state for the assignment that provides the value.</summary>
+    internal bool IsLoading(BarDefinition bar, string tileId, string widgetId, string? instanceId) =>
+        tileRequests.GetValueOrDefault((bar, tileId))?.IsLoading == true ||
+        tileRequests.GetValueOrDefault((null, widgetId))?.IsLoading == true ||
+        HasVisibleWork((bar, tileId)) || HasVisibleWork((null, widgetId)) ||
+        (instanceId is null
             ? plugins.GetValueOrDefault(widgetId)?.IsLoading == true
-            : barPlugins.GetValueOrDefault((bar, instanceId))?.IsLoading == true;
+            : barPlugins.GetValueOrDefault((bar, instanceId))?.IsLoading == true);
+
+    internal bool HasCompletedRead(BarDefinition bar, string widgetId, string? instanceId) =>
+        instanceId is null
+            ? plugins.GetValueOrDefault(widgetId)?.HasCompletedRead == true
+            : barPlugins.GetValueOrDefault((bar, instanceId))?.HasCompletedRead == true;
+
+    private bool HasVisibleWork((BarDefinition? Bar, string TileId) key) =>
+        trackedWork.TryGetValue(key, out var work) && !work.Task.IsCompleted &&
+        Stopwatch.GetElapsedTime(work.Started) >= TimeSpan.FromMilliseconds(160);
 
     /// <summary>Reads a widget's current tooltip text without starting a read or action.</summary>
     internal string? ReadTooltip(string id) =>
@@ -190,7 +256,7 @@ internal sealed class WidgetCatalog : IDisposable
     }
 
     /// <summary>Persists a new item and notifies once when the same resource reports newer activity.</summary>
-    private bool ObserveActivity(string id, WidgetActivity activity, Action<WidgetNotification> notify)
+    private bool ObserveActivity(string id, WidgetActivity activity, Action<Action> notify)
     {
         if (ActivityStates.GetValueOrDefault(id) is not { } previous || !SameScope(previous, activity))
         {
@@ -199,9 +265,14 @@ internal sealed class WidgetCatalog : IDisposable
         }
         if (previous.Id == activity.Id || activity.Time < previous.Time) return false;
 
-        ActivityStates[id] = new(activity.Scope, activity.Id, activity.Time, Unread: true);
-        notify(activity.Notification);
-        return true;
+        notify(() =>
+        {
+            if (!ActivityStates.TryGetValue(id, out var current) || !SameScope(current, activity) ||
+                current.Id == activity.Id || current.Time > activity.Time) return;
+            ActivityStates[id] = new(activity.Scope, activity.Id, activity.Time, Unread: true);
+            activityDelivered = true;
+        });
+        return false;
     }
 
     /// <summary>Checks whether a saved item and a reading refer to the same configured resource.</summary>
@@ -209,7 +280,7 @@ internal sealed class WidgetCatalog : IDisposable
         string.Equals(state.Scope, activity.Scope, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Binds the current validated configuration to a widget's click action.</summary>
-    internal WidgetAction? GetAction(string id)
+    internal WidgetAction? GetAction(string id, BarDefinition? bar = null, string? tileId = null)
     {
         if (!plugins.TryGetValue(id, out var plugin) || plugin.Action is not { } action)
             return null;
@@ -220,15 +291,33 @@ internal sealed class WidgetCatalog : IDisposable
         var context = new WidgetContext(DateTimeOffset.Now)
         {
             Settings = configuration.Values,
-            Parameters = configuration.Parameters
+            Parameters = configuration.Parameters,
+            DataRequestScope = bar is not null && tileId is not null ? TileRequestScope(bar, tileId) : null
         };
         return action with
         {
             RunAsync = (progress, token) => configuration.Ready
                 ? run(context, progress, token)
-                : Task.FromException<WidgetActionResult>(new InvalidOperationException("Configure this widget in the library."))
+                : Task.FromException<WidgetActionResult>(new InvalidOperationException("Configura este widget en la biblioteca."))
         };
     }
+
+    /// <summary>Gets a factory for provider requests that outlive or bypass ordinary polling.</summary>
+    internal Func<IDisposable?> TileRequestScope(BarDefinition? bar, string tileId)
+    {
+        var key = (bar, tileId);
+        if (!tileRequests.TryGetValue(key, out var state))
+            tileRequests.Add(key, state = new());
+        return () => state.Begin(NotifyLoadingWorkStarted);
+    }
+
+    internal void ForgetTileRequests(BarDefinition bar, string? tileId = null)
+    {
+        foreach (var key in tileRequests.Keys.Where(key => key.Bar == bar && (tileId is null || key.TileId == tileId)).ToArray())
+            tileRequests.Remove(key);
+    }
+
+    private void NotifyLoadingWorkStarted() => LoadingWorkStarted?.Invoke();
 
     /// <summary>Creates the configured context used to render the selected clock zone.</summary>
     internal WidgetContext ClockContext(string id, DateTimeOffset now)
@@ -252,6 +341,8 @@ internal sealed class WidgetCatalog : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        trackedWork.Clear();
+        tileRequests.Clear();
         DisposeBarPlugins();
         foreach (var file in files.Values) file.Plugin?.Dispose();
     }

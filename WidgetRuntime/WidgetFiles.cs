@@ -21,7 +21,7 @@ internal static class WidgetFiles
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return "Could not open the Widgets folder.";
+            return "No se pudo abrir la carpeta Widgets.";
         }
     }
 
@@ -37,7 +37,7 @@ internal static class WidgetFiles
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return "Could not open the source file.";
+            return "No se pudo abrir el archivo de código.";
         }
     }
 }

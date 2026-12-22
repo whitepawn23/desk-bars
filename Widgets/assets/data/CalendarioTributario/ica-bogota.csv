@@ -1,0 +1,17 @@
+codigo,calendario,obligacion,periodo,fecha,ultimo_digito,seccion
+11001,ICA,Anual,Anual 2025,2026-02-27,*,ICA
+11001,ICA,Anual,Anual 2026,2027-02-26,*,ICA
+11001,ICA,Bimestral,Nov–dic 2025,2026-02-13,*,ICA
+11001,ICA,Bimestral,Ene–feb 2026,2026-04-10,*,ICA
+11001,ICA,Bimestral,Mar–abr 2026,2026-06-12,*,ICA
+11001,ICA,Bimestral,May–jun 2026,2026-08-21,*,ICA
+11001,ICA,Bimestral,Jul–ago 2026,2026-10-09,*,ICA
+11001,ICA,Bimestral,Sep–oct 2026,2026-12-11,*,ICA
+11001,ICA,Bimestral,Nov–dic 2026,2027-02-12,*,ICA
+11001,ICA,ReteICA bimestral,Nov–dic 2025,2026-01-16,*,Retenciones
+11001,ICA,ReteICA bimestral,Ene–feb 2026,2026-03-20,*,Retenciones
+11001,ICA,ReteICA bimestral,Mar–abr 2026,2026-05-22,*,Retenciones
+11001,ICA,ReteICA bimestral,May–jun 2026,2026-07-17,*,Retenciones
+11001,ICA,ReteICA bimestral,Jul–ago 2026,2026-09-18,*,Retenciones
+11001,ICA,ReteICA bimestral,Sep–oct 2026,2026-11-20,*,Retenciones
+11001,ICA,ReteICA bimestral,Nov–dic 2026,2027-01-15,*,Retenciones

@@ -11,11 +11,11 @@ internal static class WidgetSourceFactory
     {
         name = name?.Trim();
         if (string.IsNullOrWhiteSpace(name) || name.Length > 50)
-            return (null, "Enter a widget name of up to 50 characters.");
+            return (null, "Ingresa un nombre de hasta 50 caracteres para el widget.");
 
         category = category?.Trim();
         if (category is { Length: > 50 })
-            return (null, "Enter a category of up to 50 characters.");
+            return (null, "Ingresa una categoría de hasta 50 caracteres.");
 
         var stem = string.Concat(name.Select(character => char.IsAsciiLetterOrDigit(character) ? character : '-')).Trim('-');
         if (stem.Length == 0) stem = "Widget";
@@ -58,11 +58,11 @@ internal static class WidgetSourceFactory
             using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
             using var writer = new StreamWriter(stream);
             writer.WriteLine(source);
-            return (path, $"Created {Path.GetFileName(path)}.");
+            return (path, $"Se creó {Path.GetFileName(path)}.");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, "Could not create the widget source file.");
+            return (null, "No se pudo crear el archivo de código del widget.");
         }
     }
 }
